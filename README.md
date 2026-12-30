@@ -14,10 +14,18 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 | Q, W, E | frutos do jardim |
 | R | Pena Incandescente |
 | 1 | comer pão |
-| J, I, M | jardim, armadura, mapa |
+| J | entrar no jardim e sair dele |
+| I, M | armadura, mapa |
 | B | voltar à capital |
 | Roda do mouse | aproximar |
 | Esc | pausa |
+
+## Jardim em 3D (depois da v1)
+
+- Uma ilha para visitar, com 9 árvores boas e 9 más ao redor da fonte do coração
+- Cuidados (um por nível) plantam e fazem crescer; a água da fonte rega as boas e poda as más
+- As más crescem conforme as atitudes do jogador e deixam os frutos mais caros em energia
+- As 9 atitudes ficam na lista `MAS`, em `jogo.js`, e são sugestões até o caderno definir as árvores
 
 ## O que tem na v1
 
@@ -30,12 +38,12 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 ## Ainda a definir
 
 - O poder da Fidelidade
-- As 9 árvores más
+- Os nomes das 9 árvores más
 - As outras escolas do Reino
 
 ## Arquivos
 
 - `index.html`: página e telas
 - `estilo.css`: visual de caderno
-- `jogo.js`: o jogo inteiro, dividido em 12 partes comentadas
+- `jogo.js`: o jogo inteiro, dividido em partes comentadas
 - `img/`: desenhos do caderno
