@@ -2,7 +2,7 @@
 
 RPG 3D de mundo aberto, visto de cima, que roda no navegador. É baseado no caderno de ideias do "anime cristão sem nome".
 
-**Versão atual:** v1
+**Versão atual:** v2
 
 ## Como jogar
 
@@ -10,36 +10,53 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 
 | Tecla | Ação |
 |---|---|
-| Clique | andar, atacar, falar |
-| Q, W, E | frutos do jardim |
-| R | Pena Incandescente |
+| W, A, S, D (ou setas) | andar |
+| Clique esquerdo | atacar na direção do mouse; clicar num inimigo prende a mira nele |
+| X | soltar a mira |
+| Clique direito | declarar o versículo escolhido |
+| Espaço | esquivar |
+| Q, E, R | frutos do jardim |
+| F | falar, abrir, pegar |
+| C | clamar por ajuda |
 | 1 | comer pão |
 | J | entrar no jardim e sair dele |
-| I, M | armadura, mapa |
-| B | voltar à capital |
+| M, I, V | mapa, armadura, versículos |
+| B | voltar a Sião |
+| Tab ou Esc | menu (Q e E trocam a aba) |
 | Roda do mouse | aproximar |
-| Esc | pausa |
 
-## Jardim em 3D (depois da v1)
+No celular, toque onde quer ir ou em quem quer atacar.
 
-- Uma ilha para visitar, com 9 árvores boas e 9 más ao redor da fonte do coração
-- Cuidados (um por nível) plantam e fazem crescer; a água da fonte rega as boas e poda as más
-- As más crescem conforme as atitudes do jogador e deixam os frutos mais caros em energia
-- As 9 atitudes ficam na lista `MAS`, em `jogo.js`, e são sugestões até o caderno definir as árvores
+## O que mudou na v2
 
-## O que tem na v1
+- **Três protagonistas**, cada um com lâmina, povo e dom próprios: Haru (katana, Povo da Serra, fé), Tariq (cimitarra, Povo das Areias, cura) e Élia (sabre, Povo do Mar, discernimento)
+- **Dons** que já vêm com a pessoa e crescem com a experiência e com o treino na escola
+- **Versículos decorados** (técnica rasa): complete a palavra que falta e declare na luta para atacar, curar ou defender
+- **Jardim em 3D**: uma ilha com 9 árvores boas e 9 más ao redor da fonte do coração
+- **Fidelidade**: um cordeiro caminha com você, cura aos poucos e acalma quem chega perto
+- **Amor** também faz voar, a partir do nível 3
+- **As 9 árvores más** têm nome (Gálatas 5:19-21) e crescem conforme as atitudes do jogador. Cada uma tem uma consequência própria enquanto vive
+- **Podar não basta**: corta os galhos, mas a raiz rebrota mais rápido e deixa cicatriz na vida máxima. Ela só sai pela raiz quando a árvore boa contrária chega ao nível máximo
+- **A Ave de Fogo age por vontade própria**: vem quando quer e responde como quer a quem clama. A pena não é um poder do jogador
+- **Controles novos**: W A S D, ataque no mouse, esquiva e menu com abas
+- **Suco dos frutos** na forja, que dá um poder extra a cada peça da armadura
+- **Penas falsas**: dão poder rápido e prendem. Só a Ave verdadeira liberta você e os 4 cativos
+- A pena da Ave pode ser recusada
+- A lâmina fere quem a guarda com o jardim malcuidado
+- O Reino é Shalém, e a capital é Sião. As 5 escolas: Navegantes, Vigias, Armeiros, Arautos e Pastores
 
-- 5 missões, da capital do Reino até Hell's Gate
-- 8 frutos que viram poderes e crescem no jardim
-- Arma do Coração e Pena Incandescente
+## O que já tinha na v1
+
+- 5 missões, da capital até Hell's Gate
+- Frutos que viram poderes, Arma do Coração e Pena Incandescente
 - 6 peças de armadura e 3 estilos de espada
 - 6 tipos de inimigo, contando o chefe
 
 ## Ainda a definir
 
-- O poder da Fidelidade
-- Os nomes das 9 árvores más
-- As outras escolas do Reino
+- O nome da obra ("Arma do Coração" é provisório)
+- O passado e a personalidade de Haru, Tariq e Élia
+- Quem lidera cada escola
 
 ## Arquivos
 

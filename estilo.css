@@ -67,6 +67,13 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
 #menus b{font-weight:400}
 
 /* painéis */
+.abas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-6px 0 16px;padding-bottom:12px;border-bottom:2px solid var(--tinta)}
+.abas button{min-height:38px;padding:2px 13px}.abas button.on{background:var(--tinta);color:var(--papel)}
+.trio{display:grid;gap:8px;margin:12px 0 14px}
+.trio button{text-align:left;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.trio b{font:400 25px/1.1 "Patrick Hand SC",cursive}.trio span{font-size:16px}
+.trio button.on,.peca button.on{background:var(--tinta);color:var(--papel)}
+.verso{font-size:21px}.volta{margin:12px 0}
 #veu.lado{background:none;place-items:center end;padding-right:clamp(14px,5vw,70px)}
 #veu.lado #painel{width:min(420px,100%)}
 #veu.lado #painel p{margin-bottom:10px}
@@ -77,8 +84,10 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
 #painel{background:var(--papel);width:min(920px,100%);max-height:100%;overflow:auto;border-left:16px solid #a98563;border-radius:4px 12px 12px 4px;padding:22px 26px;outline:0}
 #painel h2{font-size:36px}
 #painel .topo{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:14px}
+#painel .topo button{flex:none}
 #painel .topo p{color:#4b464f}
 .fala{display:grid;grid-template-columns:170px 1fr;gap:24px;align-items:center}
+.fala.so{grid-template-columns:1fr!important}
 .fala img{width:100%;max-height:240px;object-fit:contain}
 .fala p{font-size:22px;margin:8px 0 16px;min-height:3.9em}
 .arvores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -106,7 +115,7 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
 }
 @media(max-width:620px){
  #barra{display:grid;grid-template-columns:40px 1fr;width:calc(100vw - 16px)}#vidas{width:auto}#golpes,#menus{grid-column:1/-1;justify-content:center}#menus{grid-template-columns:repeat(4,1fr)}
- #efeitos{bottom:176px}.arvores,.pecas{grid-template-columns:1fr}.fala{grid-template-columns:90px 1fr;gap:12px}.fala p{font-size:19px}#missao{width:54vw}#missao p{font-size:15px}
+ #efeitos{bottom:176px}.arvores,.pecas{grid-template-columns:1fr}.fala{grid-template-columns:90px 1fr;gap:12px}.fala p{font-size:19px}#mini{margin-left:auto}#missao{left:8px;width:calc(100vw - 146px)}.golpe kbd{display:none}#missao p{font-size:15px}
  .teclas{display:none}#veu.lado{place-items:end center;padding:8px}#chefe{top:150px;width:80vw}#painel{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
