@@ -4,6 +4,10 @@ RPG 3D de mundo aberto, visto de cima, que roda no navegador. É baseado no cade
 
 **Versão atual:** v2
 
+## Jogar
+
+[▶ Jogar no GitHub Pages](https://alvessamuel12.github.io/arma-do-coracao/)
+
 ## Como jogar
 
 Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porque a biblioteca 3D (Three.js) e a fonte carregam da web. O progresso fica salvo no próprio navegador.
