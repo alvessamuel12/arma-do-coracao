@@ -57,7 +57,7 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
 .golpe u{position:absolute;right:5px;bottom:0;text-decoration:none;font-size:15px}
 .golpe s{position:absolute;inset:0;text-decoration:none;display:grid;place-items:center;font-size:24px;color:#fff;background:conic-gradient(#1d1b20cc var(--g,0deg),transparent 0)}
 .golpe.vazio svg{opacity:.18}.golpe.sem{background:#cfd6e6}
-#menus{display:grid;grid-template-columns:repeat(3,auto);gap:5px;flex:none}
+#menus{display:grid;grid-template-columns:auto auto;gap:5px;flex:none}
 #menus button{min-height:30px;padding:1px 8px;white-space:nowrap;font-size:15px;position:relative}
 #menus sup{position:absolute;right:-7px;top:-8px;background:var(--verm);color:#fff;border-radius:10px;padding:0 6px;font-size:14px;line-height:19px}
 #menus sup:empty{display:none}
@@ -67,6 +67,8 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
 #menus b{font-weight:400}
 
 /* painéis */
+.abas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-6px 0 16px;padding-bottom:12px;border-bottom:2px solid var(--tinta)}
+.abas button{min-height:38px;padding:2px 13px}.abas button.on{background:var(--tinta);color:var(--papel)}
 .trio{display:grid;gap:8px;margin:12px 0 14px}
 .trio button{text-align:left;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .trio b{font:400 25px/1.1 "Patrick Hand SC",cursive}.trio span{font-size:16px}
@@ -112,8 +114,8 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
  #mini{width:112px;height:112px}.arvores,.pecas{grid-template-columns:1fr 1fr}#efeitos{bottom:96px}
 }
 @media(max-width:620px){
- #barra{display:grid;grid-template-columns:40px 1fr;width:calc(100vw - 16px)}#vidas{width:auto}#golpes,#menus{grid-column:1/-1;justify-content:center}#menus{grid-template-columns:repeat(3,1fr)}
- #efeitos{bottom:210px}.arvores,.pecas{grid-template-columns:1fr}.fala{grid-template-columns:90px 1fr;gap:12px}.fala p{font-size:19px}#missao{width:54vw}#missao p{font-size:15px}
+ #barra{display:grid;grid-template-columns:40px 1fr;width:calc(100vw - 16px)}#vidas{width:auto}#golpes,#menus{grid-column:1/-1;justify-content:center}#menus{grid-template-columns:repeat(4,1fr)}
+ #efeitos{bottom:176px}.arvores,.pecas{grid-template-columns:1fr}.fala{grid-template-columns:90px 1fr;gap:12px}.fala p{font-size:19px}#mini{margin-left:auto}#missao{left:8px;width:calc(100vw - 146px)}.golpe kbd{display:none}#missao p{font-size:15px}
  .teclas{display:none}#veu.lado{place-items:end center;padding:8px}#chefe{top:150px;width:80vw}#painel{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

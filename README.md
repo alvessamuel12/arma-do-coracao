@@ -10,17 +10,22 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 
 | Tecla | Ação |
 |---|---|
-| Clique | andar, atacar, falar |
-| Q, W, E | frutos do jardim |
-| R | Pena Incandescente |
+| W, A, S, D (ou setas) | andar |
+| Clique esquerdo | atacar na direção do mouse; clicar num inimigo prende a mira nele |
+| X | soltar a mira |
+| Clique direito | declarar o versículo escolhido |
+| Espaço | esquivar |
+| Q, E, R | frutos do jardim |
+| F | falar, abrir, pegar |
+| C | clamar por ajuda |
 | 1 | comer pão |
-| 2 | declarar o versículo escolhido |
 | J | entrar no jardim e sair dele |
-| V, C | versículos, seu dom |
-| I, M | armadura, mapa |
+| M, I, V | mapa, armadura, versículos |
 | B | voltar a Sião |
+| Tab ou Esc | menu (Q e E trocam a aba) |
 | Roda do mouse | aproximar |
-| Esc | pausa |
+
+No celular, toque onde quer ir ou em quem quer atacar.
 
 ## O que mudou na v2
 
@@ -30,10 +35,13 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 - **Jardim em 3D**: uma ilha com 9 árvores boas e 9 más ao redor da fonte do coração
 - **Fidelidade**: um cordeiro caminha com você, cura aos poucos e acalma quem chega perto
 - **Amor** também faz voar, a partir do nível 3
-- **As 9 árvores más** têm nome (Gálatas 5:19-21) e crescem conforme as atitudes do jogador
+- **As 9 árvores más** têm nome (Gálatas 5:19-21) e crescem conforme as atitudes do jogador. Cada uma tem uma consequência própria enquanto vive
+- **Podar não basta**: corta os galhos, mas a raiz rebrota mais rápido e deixa cicatriz na vida máxima. Ela só sai pela raiz quando a árvore boa contrária chega ao nível máximo
+- **A Ave de Fogo age por vontade própria**: vem quando quer e responde como quer a quem clama. A pena não é um poder do jogador
+- **Controles novos**: W A S D, ataque no mouse, esquiva e menu com abas
 - **Suco dos frutos** na forja, que dá um poder extra a cada peça da armadura
-- **Penas falsas**: dão poder rápido e prendem. Só a pena da Ave verdadeira liberta você e os 4 cativos
-- A pena da Ave pode ser recusada e aceita depois
+- **Penas falsas**: dão poder rápido e prendem. Só a Ave verdadeira liberta você e os 4 cativos
+- A pena da Ave pode ser recusada
 - A lâmina fere quem a guarda com o jardim malcuidado
 - O Reino é Shalém, e a capital é Sião. As 5 escolas: Navegantes, Vigias, Armeiros, Arautos e Pastores
 
