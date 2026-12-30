@@ -27,6 +27,14 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 
 No celular, toque onde quer ir ou em quem quer atacar.
 
+**Jogabilidade por clique:** quem prefere o modo da v1 pode trocar na tela inicial ou no menu, em Opções. Nele, o clique anda, ataca e fala; Q, W e E usam os frutos; 2 declara o versículo.
+
+## Depois da v2 (em andamento)
+
+- **Gráficos**: chão pintado com trilhas suaves, água com espuma e fundo, capim que balança e se abre quando você passa, sombra de nuvens e ar próprio em cada região
+- **Efeitos**: meia-lua na lâmina, impacto nos golpes, luz nos poderes e uma Ave de Fogo com penas e cauda novas
+- **Duas jogabilidades**: W A S D ou por clique
+
 ## O que mudou na v2
 
 - **Três protagonistas**, cada um com lâmina, povo e dom próprios: Haru (katana, Povo da Serra, fé), Tariq (cimitarra, Povo das Areias, cura) e Élia (sabre, Povo do Mar, discernimento)

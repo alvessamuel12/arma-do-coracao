@@ -5,7 +5,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2b2530;color:var(--ti
 h1,h2,h3{font-family:"Patrick Hand SC","Patrick Hand",cursive;font-weight:400;line-height:1.05;margin:0}
 p{margin:0}
 #cena,#tinta{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
-#tinta{pointer-events:none}
+#tinta{pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 55%,#1a102636 100%)}
 img{mix-blend-mode:multiply}
 button{font:inherit;color:var(--tinta);background:var(--papel);border:2px solid var(--tinta);border-radius:9px 12px 8px 13px;padding:7px 16px;min-height:44px;cursor:pointer}
 button:hover:not(:disabled){background:#fff}
@@ -119,3 +119,5 @@ kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;pad
  .teclas{display:none}#veu.lado{place-items:end center;padding:8px}#chefe{top:150px;width:80vw}#painel{padding:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#modo{margin-top:12px;min-height:36px;padding:2px 13px;font-size:17px}
+@media (pointer:coarse){#modo,[data-f=modo]{display:none}}
