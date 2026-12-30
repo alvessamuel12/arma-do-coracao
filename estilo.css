@@ -1,0 +1,102 @@
+:root{--papel:#f4efe4;--papel2:#e6decd;--tinta:#1d1b20;--lapis:#77717a;--verm:#d63f4c;--verde:#2f8f83;--azul:#3f66c4;--lar:#ee7f22;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b2530;color:var(--tinta);font:18px/1.35 "Patrick Hand","Segoe Print",cursive;user-select:none;-webkit-user-select:none}
+h1,h2,h3{font-family:"Patrick Hand SC","Patrick Hand",cursive;font-weight:400;line-height:1.05;margin:0}
+p{margin:0}
+#cena,#tinta{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#tinta{pointer-events:none}
+img{mix-blend-mode:multiply}
+button{font:inherit;color:var(--tinta);background:var(--papel);border:2px solid var(--tinta);border-radius:9px 12px 8px 13px;padding:7px 16px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#fff}
+button:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.forte{background:var(--verm);color:#fff}
+button.forte:hover:not(:disabled){background:#bd2f3c}
+kbd{font:inherit;border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;padding:0 7px;background:#fff}
+
+/* capa */
+#inicio{position:fixed;inset:0;display:flex;align-items:center;padding:24px clamp(16px,6vw,90px);z-index:5}
+.folha{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--papel);border-radius:4px 10px 10px 4px;padding:18px 34px 26px;border-left:16px solid #a98563}
+.asas{display:block;width:100%;max-height:30vh;object-fit:contain}
+.folha h1{font-size:clamp(38px,6vw,56px)}
+.folha p{font-size:20px;margin:8px 0 16px}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
+.teclas{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:16px}
+
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+#hud button{pointer-events:auto}
+#missao{position:absolute;left:16px;top:16px;width:min(300px,46vw);background:var(--papel);border-left:9px solid #a98563;border-radius:3px 8px 8px 3px;padding:10px 14px}
+#missao h2{font-size:22px;margin-bottom:3px}
+#missao p{font-size:17px}
+#canto{position:absolute;right:16px;top:16px;text-align:center}
+#mini{width:180px;height:180px;border-radius:50%;border:4px solid var(--papel);display:block;background:#333}
+#lugar{display:inline-block;margin-top:6px;background:var(--papel);border-radius:8px;padding:1px 12px}
+#chefe{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(440px,40vw);text-align:center;background:var(--papel);border-radius:8px;padding:5px 14px 10px}
+#avisos{position:absolute;left:50%;top:20%;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(560px,90vw)}
+#avisos div{background:var(--tinta);color:var(--papel);border-radius:9px 12px 8px 12px;padding:4px 16px;font-size:20px;text-align:center;animation:entra .2s}
+#avisos .grande{font:400 32px/1.1 "Patrick Hand SC",cursive;background:var(--verm);padding:8px 24px}
+@keyframes entra{from{transform:translateY(10px);opacity:0}}
+#efeitos{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#efeitos span{background:var(--papel);border-radius:8px;padding:0 10px;font-size:16px;border-bottom:4px solid var(--c)}
+#barra{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:var(--papel);border-radius:12px 16px 11px 17px;padding:11px 16px;max-width:calc(100vw - 16px)}
+#nivel{text-align:center;line-height:1;width:44px}
+#nivel b{font:400 38px/1 "Patrick Hand SC",cursive;display:block}
+#nivel span{font-size:14px}
+#vidas{width:210px;display:grid;gap:5px}
+.trilho{position:relative;height:22px;background:var(--papel2);border:2px solid var(--tinta);border-radius:6px 8px 5px 8px;overflow:hidden}
+.trilho i{position:absolute;inset:0;width:100%;transform-origin:left;background:var(--verm);transition:transform .15s}
+.trilho em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:15px;line-height:18px}
+.energia i{background:#7fb4e8}.vida i{background:#f0808a}
+.xp{height:9px}.xp i{background:var(--lar)}
+#golpes{display:flex;gap:7px}
+.golpe{position:relative;width:62px;height:62px;padding:0;overflow:hidden;display:grid;place-items:center;border-width:2px}
+.golpe svg{width:38px;height:38px}
+.golpe kbd{position:absolute;left:2px;top:1px;font-size:14px;line-height:16px;padding:0 4px;border-width:0;background:none}
+.golpe u{position:absolute;right:5px;bottom:0;text-decoration:none;font-size:15px}
+.golpe s{position:absolute;inset:0;text-decoration:none;display:grid;place-items:center;font-size:24px;color:#fff;background:conic-gradient(#1d1b20cc var(--g,0deg),transparent 0)}
+.golpe.vazio svg{opacity:.18}.golpe.sem{background:#cfd6e6}
+#menus{display:grid;grid-template-columns:auto auto;gap:5px;flex:none}
+#menus button{min-height:30px;padding:1px 8px;white-space:nowrap;font-size:15px;position:relative}
+#menus sup{position:absolute;right:-7px;top:-8px;background:var(--verm);color:#fff;border-radius:10px;padding:0 6px;font-size:14px;line-height:19px}
+#menus sup:empty{display:none}
+
+/* painéis */
+#veu{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:14px;background:#1d1b2066}
+#painel{background:var(--papel);width:min(920px,100%);max-height:100%;overflow:auto;border-left:16px solid #a98563;border-radius:4px 12px 12px 4px;padding:22px 26px;outline:0}
+#painel h2{font-size:36px}
+#painel .topo{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:14px}
+#painel .topo p{color:#4b464f}
+.fala{display:grid;grid-template-columns:170px 1fr;gap:24px;align-items:center}
+.fala img{width:100%;max-height:240px;object-fit:contain}
+.fala p{font-size:22px;margin:8px 0 16px;min-height:3.9em}
+.arvores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.arvore{display:grid;grid-template-columns:74px 1fr;gap:10px;border-top:2px solid var(--tinta);padding:10px 0 6px}
+.arvore>svg{width:74px;height:92px}
+.arvore h3{font-size:23px}
+.arvore p{font-size:16px;line-height:1.25;min-height:3.75em}
+.arvore .linha{gap:4px;margin-top:6px}
+.arvore button{min-height:34px;padding:1px 8px;font-size:15px}
+.arvore button.on{background:var(--tinta);color:var(--papel)}
+.mas{display:flex;align-items:end;gap:6px;border-top:2px solid var(--tinta);margin-top:12px;padding-top:10px}
+.mas svg{width:34px;height:42px;flex:none}.mas p{font-size:17px;margin-left:10px}
+.pecas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px}
+.peca{border-top:2px solid var(--tinta);padding:10px 0;display:grid;gap:4px;align-content:start}
+.peca h3{font-size:23px}.peca.falta{color:var(--lapis)}
+.estilos{display:flex;gap:18px;align-items:center;margin-bottom:14px}
+.estilos img{width:150px}
+.estilos .linha button.on{background:var(--tinta);color:var(--papel)}
+#mapao{display:block;width:min(100%,64vh);margin:auto;border-radius:6px}
+.pausa{display:grid;gap:10px;justify-items:start}
+
+@media(max-width:860px),(max-height:560px){
+ #barra{gap:8px;padding:7px 9px}#menus button{padding:1px 6px;font-size:14px}#vidas{width:120px}.golpe{width:48px;height:48px}.golpe svg{width:28px;height:28px}
+ #mini{width:112px;height:112px}.arvores,.pecas{grid-template-columns:1fr 1fr}#efeitos{bottom:96px}
+}
+@media(max-width:620px){
+ #barra{display:grid;grid-template-columns:40px 1fr;width:calc(100vw - 16px)}#vidas{width:auto}#golpes,#menus{grid-column:1/-1;justify-content:center}#menus{grid-template-columns:repeat(4,1fr)}
+ #efeitos{bottom:176px}.arvores,.pecas{grid-template-columns:1fr}.fala{grid-template-columns:90px 1fr;gap:12px}.fala p{font-size:19px}#missao{width:54vw}#missao p{font-size:15px}
+ .teclas{display:none}#chefe{top:150px;width:80vw}#painel{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

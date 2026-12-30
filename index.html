@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arma do Coração</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="cena" tabindex="0" aria-label="Mundo do jogo"></canvas>
+<canvas id="tinta"></canvas>
+
+<section id="inicio">
+  <div class="folha">
+    <img class="asas" src="img/asas.jpg" alt="Desenho a lápis da Ave de Fogo de asas abertas">
+    <h1>Arma do Coração</h1>
+    <p>Um aprendiz de armeiro, um pastor que ninguém entende e um Reino que esqueceu a Ave de Fogo.</p>
+    <div class="linha">
+      <button id="jogar" class="forte" disabled>Preparando o mundo…</button>
+      <button id="recomecar" hidden>Começar do zero</button>
+    </div>
+    <ul class="teclas">
+      <li><kbd>Clique</kbd> andar, atacar, falar</li>
+      <li><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> frutos do jardim</li>
+      <li><kbd>R</kbd> pena incandescente</li>
+      <li><kbd>1</kbd> comer pão</li>
+      <li><kbd>J</kbd> jardim</li>
+      <li><kbd>I</kbd> armadura</li>
+      <li><kbd>M</kbd> mapa</li>
+      <li><kbd>B</kbd> voltar à capital</li>
+      <li><kbd>Roda</kbd> aproximar</li>
+      <li><kbd>Esc</kbd> pausa</li>
+    </ul>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div id="missao"><h2></h2><p></p></div>
+  <div id="canto">
+    <canvas id="mini" width="180" height="180" aria-label="Minimapa"></canvas>
+    <div id="lugar"></div>
+  </div>
+  <div id="chefe" hidden><b></b><div class="trilho"><i></i></div></div>
+  <div id="avisos" aria-live="polite"></div>
+  <div id="efeitos"></div>
+  <div id="barra">
+    <div id="nivel"><b>1</b><span>nível</span></div>
+    <div id="vidas">
+      <div class="trilho vida"><i></i><em></em></div>
+      <div class="trilho energia"><i></i><em></em></div>
+      <div class="trilho xp"><i></i></div>
+    </div>
+    <div id="golpes"></div>
+    <div id="menus">
+      <button data-abre="jardim" title="Jardim (J)">Jardim<sup></sup></button>
+      <button data-abre="armadura" title="Armadura (I)">Armadura</button>
+      <button data-abre="mapa" title="Mapa (M)">Mapa</button>
+      <button data-abre="pausa" title="Pausa (Esc)">Pausa</button>
+    </div>
+  </div>
+</div>
+
+<div id="veu" hidden><section id="painel" role="dialog" aria-modal="true" tabindex="-1"></section></div>
+<script src="jogo.js"></script>
+</body>
+</html>
