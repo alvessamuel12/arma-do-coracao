@@ -31,6 +31,20 @@ Abra o `index.html` com dois cliques (Chrome ou Edge). Precisa de internet, porq
 
 No celular, toque onde quer ir ou em quem quer atacar.
 
+**Jogabilidade por clique:** quem prefere o modo da v1 pode trocar na tela inicial ou no menu, em Opções. Nele, o clique anda, ataca e fala; Q, W e E usam os frutos; 2 declara o versículo.
+
+## Depois da v2 (em andamento)
+
+- **Gráficos**: chão pintado com trilhas suaves, água com espuma e fundo, capim que balança e se abre quando você passa, sombra de nuvens e ar próprio em cada região
+- **Efeitos**: meia-lua na lâmina, impacto nos golpes, luz nos poderes e uma Ave de Fogo com penas e cauda novas
+- **Duas jogabilidades**: W A S D ou por clique
+- **História do trio**: cada um tem passado e jeito próprios. Os dois que você não escolhe ficam em Sião, e as falas deles mudam ao longo da história
+- **Um rei em Sião**: a história continua depois de Hell's Gate, com 4 missões novas. Larkin sobe ao trono, e o Grande Clérigo convence o povo com um sinal e penas de graça
+- **Cenas faladas**: a câmera vai até quem fala, e Larkin aparece com os dois desenhos do caderno
+- **Cativos**: quando são libertos, as amarras caem e eles voltam andando para Sião. Agora são 7
+- **Voo do Amor** com asas brancas e rosadas
+- **As 5 escolas em Sião**: faltava a dos Pastores
+
 ## O que mudou na v2
 
 - **Três protagonistas**, cada um com lâmina, povo e dom próprios: Haru (katana, Povo da Serra, fé), Tariq (cimitarra, Povo das Areias, cura) e Élia (sabre, Povo do Mar, discernimento)
@@ -59,7 +73,6 @@ No celular, toque onde quer ir ou em quem quer atacar.
 ## Ainda a definir
 
 - O nome da obra ("Arma do Coração" é provisório)
-- O passado e a personalidade de Haru, Tariq e Élia
 - Quem lidera cada escola
 
 ## Arquivos
