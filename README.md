@@ -34,6 +34,7 @@ No celular, toque onde quer ir ou em quem quer atacar.
 - **Gráficos**: chão pintado com trilhas suaves, água com espuma e fundo, capim que balança e se abre quando você passa, sombra de nuvens e ar próprio em cada região
 - **Efeitos**: meia-lua na lâmina, impacto nos golpes, luz nos poderes e uma Ave de Fogo com penas e cauda novas
 - **Duas jogabilidades**: W A S D ou por clique
+- **História do trio**: cada um tem passado e jeito próprios. Os dois que você não escolhe ficam em Sião, e as falas deles mudam ao longo da história
 
 ## O que mudou na v2
 
@@ -63,7 +64,6 @@ No celular, toque onde quer ir ou em quem quer atacar.
 ## Ainda a definir
 
 - O nome da obra ("Arma do Coração" é provisório)
-- O passado e a personalidade de Haru, Tariq e Élia
 - Quem lidera cada escola
 
 ## Arquivos
