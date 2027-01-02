@@ -35,6 +35,11 @@ No celular, toque onde quer ir ou em quem quer atacar.
 - **Efeitos**: meia-lua na lâmina, impacto nos golpes, luz nos poderes e uma Ave de Fogo com penas e cauda novas
 - **Duas jogabilidades**: W A S D ou por clique
 - **História do trio**: cada um tem passado e jeito próprios. Os dois que você não escolhe ficam em Sião, e as falas deles mudam ao longo da história
+- **Um rei em Sião**: a história continua depois de Hell's Gate, com 4 missões novas. Larkin sobe ao trono, e o Grande Clérigo convence o povo com um sinal e penas de graça
+- **Cenas faladas**: a câmera vai até quem fala, e Larkin aparece com os dois desenhos do caderno
+- **Cativos**: quando são libertos, as amarras caem e eles voltam andando para Sião. Agora são 7
+- **Voo do Amor** com asas brancas e rosadas
+- **As 5 escolas em Sião**: faltava a dos Pastores
 
 ## O que mudou na v2
 

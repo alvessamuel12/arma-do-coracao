@@ -31,6 +31,7 @@ const bip = (f, t = .1, tipo = 'triangle', v = .05, ate = f) => {
 const acorde = (...f) => f.forEach((x, i) => setTimeout(() => bip(x, .5, 'triangle', .05), i * 90));
 
 /* ───────── 2 · mundo ───────── */
+const ACAMPA = { x: 73, z: 13 }; // clareira do acampamento, na trilha do leste
 const JX = 1000, RJ = 25; // centro e raio do jardim, fora do mapa do Reino
 const LADO = 240, CEL = 2.5, N = 192, AGUA = -1.2, LAGO = { x: 40, z: 128, r: 40 }, PORTAO = { x: 10, z: -188 };
 const CAMINHOS = [[0, 0, -150, 8], [0, 0, 158, -6], [0, 0, 10, -186], [0, 0, 34, 96]];
@@ -150,7 +151,7 @@ const OBS = []; let pintarMapa;
   }
   pintarMapa = () => {
     const n = 768, e = LADO * 2 / n, d = new Uint8Array(n * n * 4), curva = Uint8Array.from({ length: 1025 }, (_, i) => Math.round(255 * (i / 1024 <= .0031308 ? i / 1024 * 12.92 : 1.055 * (i / 1024) ** (1 / 2.4) - .055))), pe = new Float32Array(n * n).fill(1);
-    for (const o of OBS) { if (o.x > 500) continue; const R = o.r * 1.7 + 1.1, u = (o.x + LADO) / e, w = (o.z + LADO) / e, k = Math.ceil(R / e); for (let j = max(0, floor(w - k)); j <= min(n - 1, w + k); j++) for (let i = max(0, floor(u - k)); i <= min(n - 1, u + k); i++) { const q = 1 - .42 * smooth(R, o.r * .5, hypot(i + .5 - u, j + .5 - w) * e); pe[j * n + i] = min(pe[j * n + i], q); } }
+    for (const o of OBS) { if (o.x > 500 || o.r < 0) continue; const R = o.r * 1.7 + 1.1, u = (o.x + LADO) / e, w = (o.z + LADO) / e, k = Math.ceil(R / e); for (let j = max(0, floor(w - k)); j <= min(n - 1, w + k); j++) for (let i = max(0, floor(u - k)); i <= min(n - 1, u + k); i++) { const q = 1 - .42 * smooth(R, o.r * .5, hypot(i + .5 - u, j + .5 - w) * e); pe[j * n + i] = min(pe[j * n + i], q); } }
     for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k += 4) {
       const x = (i + .5) * e - LADO, z = (j + .5) * e - LADO, h = chao(x, z), c = pintar(x, z, max(abs(chao(x + 1.2, z) - chao(x - 1.2, z)), abs(chao(x, z + 1.2) - chao(x, z - 1.2))) / 2.4, h), q = pe[j * n + i];
       d[k] = curva[min(1024, c.r * q * 1024) | 0]; d[k + 1] = curva[min(1024, c.g * q * 1024) | 0]; d[k + 2] = curva[min(1024, c.b * q * 1024) | 0]; d[k + 3] = clamp((h + 6) / 12, 0, 1) * 255;
@@ -163,7 +164,7 @@ agua.position.set(LAGO.x, AGUA, LAGO.z); agua.scale.x = 1.35; cena.add(agua);
 
 /* obstáculos em grade, para a colisão consultar só os vizinhos */
 const grade = new Map(), chave = (x, z) => floor(x / 8) * 1000 + floor(z / 8);
-const obst = (x, z, r) => { const o = { x, z, r }; OBS.push(o); for (let i = floor((x - r - 2) / 8); i <= floor((x + r + 2) / 8); i++) for (let j = floor((z - r - 2) / 8); j <= floor((z + r + 2) / 8); j++) { const k = i * 1000 + j; grade.has(k) ? grade.get(k).push(o) : grade.set(k, [o]); } };
+const obst = (x, z, r) => { const o = { x, z, r, r0: r }; OBS.push(o); for (let i = floor((x - r - 2) / 8); i <= floor((x + r + 2) / 8); i++) for (let j = floor((z - r - 2) / 8); j <= floor((z + r + 2) / 8); j++) { const k = i * 1000 + j; grade.has(k) ? grade.get(k).push(o) : grade.set(k, [o]); } return o; };
 
 { /* vegetação e pedras */
   const tronco = (h, c = '#7a5538') => [cil(.16, .28, h, 5), c, [0, h / 2, 0]];
@@ -182,6 +183,7 @@ const obst = (x, z, r) => { const o = { x, z, r }; OBS.push(o); for (let i = flo
   for (const k of ['arvore', 'outono', 'pinho']) degrade(G[k], 1.4, 4.8, .62, 1.18); for (const k of ['rocha', 'espinho', 'pilar', 'toco', 'seca']) degrade(G[k], 0, 1.6, .7, 1.06);
   const R = { arvore: .7, outono: .7, pinho: .7, seca: .5, rocha: 1.1, espinho: 1, pilar: 1, toco: 1.1 }, sacos = {}, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
   const por = (tipo, x, z, s, giro = rnd() * 6.3) => {
+    if (R[tipo] && hypot(x - ACAMPA.x, z - ACAMPA.z - 1) < 12) return;
     const k = floor((x + LADO) / 80) + '_' + floor((z + LADO) / 80) + '_' + tipo; (sacos[k] ??= []).push(m.clone().compose(new T.Vector3(x, chao(x, z) - .08, z), q.setFromEuler(e.set(0, giro, 0)), new T.Vector3(s, s, s)));
     if (R[tipo]) obst(x, z, R[tipo] * s);
   };
@@ -282,6 +284,9 @@ const matFogo = new T.MeshBasicMaterial({ vertexColors: true, transparent: true,
 const penas = l => { const P = [], C = [], a = cor('#fff0b0'), b = cor('#ff9a26'), c = cor('#ff3d12'); for (const [x, y, z, ang, comp, larg, zf = -.3] of l) { const dx = cos(ang), dy = sin(ang), m = comp * .55, A = [x, y, z], T1 = [x + dx * comp, y + dy * comp, z + zf], B = [x + dx * m - dy * larg, y + dy * m + dx * larg, z + zf * .4], D = [x + dx * m + dy * larg, y + dy * m - dx * larg, z + zf * .4]; for (const [v, k, o] of [[A, a, 1], [B, b, .95], [D, b, .95], [B, b, .95], [T1, c, .35], [D, b, .95]]) { P.push(...v); C.push(k.r, k.g, k.b, o); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); return g; };
 const asaGeo = penas([...Array.from({ length: 9 }, (_, i) => [.1 + (8 - i) * .06, .02, -.02 * i, .62 - i * .2, 2.75 - i * .19, .2]), ...Array.from({ length: 6 }, (_, i) => [.05, .05, .03 + i * .01, .7 - i * .22, 1.45 - i * .1, .17, -.1])]);
 const asaD = new T.Mesh(asaGeo, matFogo), asaE = new T.Mesh(asaGeo, matFogo); asaE.scale.x = -1; asaD.position.set(.1, 1.4, -.35); asaE.position.set(-.1, 1.4, -.35);
+/* mesma asa, outra luz: a do Amor é branca e rosada; a da falsa ave, dourada por dentro e roxa nas pontas */
+const tingir = (g, a, b, c) => { g = g.clone(); const C = g.attributes.color, k = new T.Color(), [A, B, D] = [a, b, c].map(cor); for (let i = 0; i < C.count; i++) { const q = smooth(.03, .86, C.getY(i)); k.copy(q < .5 ? D : B).lerp(q < .5 ? B : A, q < .5 ? q * 2 : q * 2 - 1); C.setXYZ(i, k.r, k.g, k.b); } return g; };
+const asaAmor = tingir(asaGeo, '#ffffff', '#ffe1e8', '#ff8fa6'); asaD.castShadow = asaE.castShadow = true; H.rotation.order = 'YXZ';
 H.add(elmo3d, escudo3d, couraca3d, asaD, asaE); cena.add(H);
 { /* silhueta: o herói continua visível atrás das árvores */
   const sil = new T.MeshBasicMaterial({ color: '#1f6f68', depthFunc: T.GreaterDepth, depthWrite: false }), l = []; H.traverse(m => m.isMesh && m.material !== matFogo && m !== espada && l.push(m));
@@ -301,21 +306,37 @@ const ave = (() => {
   g.a = new T.Mesh(asaGeo, matFogo); g.b = new T.Mesh(asaGeo, matFogo); for (const a of [g.a, g.b]) { a.rotation.order = 'YXZ'; a.scale.setScalar(1.7); } g.b.scale.x = -1.7; g.add(g.a, g.b); g.scale.setScalar(1.3); g.visible = false; cena.add(g); return g;
 })();
 
+/* a falsa ave chega dourada, para parecer a verdadeira; quando a mentira cai, fica roxa (g.cores troca) */
+const aveFalsa = () => {
+  const V = [['#ffffff', '#ffdf86', '#c98a3a'], ['#ffe9b8', '#a765d8', '#40205c']].map(c => ['corpo', 'asa', 'cauda'].map((n, i) => tingir([ave.children[0].geometry, asaGeo, null][i] || ave.cauda[0].children[0].geometry, ...c)));
+  const m = new T.Mesh(V[0][0], new T.MeshBasicMaterial({ vertexColors: true })), g = grupo(m); g.cauda = ave.cauda.map(e => { const c = e.clone(); g.add(c); return c; }); g.a = new T.Mesh(V[0][1], matFogo); g.b = new T.Mesh(V[0][1], matFogo); for (const a of [g.a, g.b]) a.scale.setScalar(1.8); g.b.scale.x = -1.8; g.add(g.a, g.b); g.scale.setScalar(1.25); g.escala = 1.25;
+  g.cores = k => { if (g.cor === k) return; g.cor = k; m.geometry = V[k][0]; g.a.geometry = g.b.geometry = V[k][1]; for (const c of g.cauda) c.children[0].geometry = V[k][2]; }; g.cores(0); g.mat = { emissive: { setRGB: r => m.material.color.setScalar(1 + r * 1.6) } }; return g;
+};
+
 /* moradores */
-const npc = (id, nome, x, z, dir, g) => { g.position.set(x, chao(x, z), z); g.rotation.y = dir; cena.add(g); obst(x, z, .6); return { id, tipo: 'npc', nome, x, z, g, alt: 2.9 }; };
+const npc = (id, nome, x, z, dir, g) => { g.position.set(x, chao(x, z), z); g.rotation.y = dir; cena.add(g); return { id, tipo: 'npc', nome, x, z, g, alt: 2.9, ob: obst(x, z, .6) }; };
+const barrar = (ob, sim) => ob.r = sim ? ob.r0 : -9; // liga e desliga um obstáculo
 const NPCS = [
   npc('joshua', 'Joshua', 9, 3, -1.4, gente({ pele: '#8f5b3a', roupa: '#e9dfc8', gola: '#c8b68f', cinto: '#8a6242', manto: 1, escala: 1.08, corpo: [[ico(.42, 1), '#231a1a', [0, 2.04, -.08], [0, 0, 0], [1, .85, 1]], [ico(.22), '#231a1a', [0, 2.45, -.12]], [con(.17, .42, 5), '#231a1a', [0, 1.55, .3], [PI, 0, 0]]], maoD: [[cil(.045, .055, 2.7, 6), '#8a6242', [0, -.45, .1]], [new T.TorusGeometry(.23, .045, 5, 9, PI * 1.25), '#8a6242', [0, .9, .33], [0, PI / 2, 0]]] })),
   npc('armeiro', 'Bezalel', -4, -11.5, .3, gente({ pele: '#c48a62', roupa: '#3f5fae', manga: '#8d96a5', gola: '#2c437f', escala: 1.18, corpo: [...T_VISOR, [cx(.24, .24, .06), '#e8ecf2', [.14, 1.3, .36]]], maoD: [[cil(.05, .05, 1, 5), '#5d4331', [0, -.7, .25], [PI / 2, 0, 0]], [cx(.3, .34, .5), '#5b5560', [0, -.7, .75]]] })),
   npc('padeira', 'Marta', -11, 4, 1.7, gente({ pele: '#d6a27a', roupa: '#d98a35', gola: '#f4efe4', manto: 1, corpo: [[ico(.44, 1), '#6b3a22', [0, 2.05, -.1]], [cx(.5, .7, .1), '#f4efe4', [0, .95, .47]]] })),
 ];
-const [joshua, armeiro] = NPCS;
+const [joshua, armeiro, padeira] = NPCS;
 /* gente das outras escolas de Shalém (Efésios 4:11): 1ª Navegantes, 2ª Vigias, 3ª Armeiros, 4ª Arautos, 5ª Pastores */
 const FALAS = {
   navegante: ['Sou da 1ª escola, a dos Navegantes. Nós abrimos caminho onde ninguém pisou.', 'Dizem que há gente do Povo do Mar entre os aprendizes. Boa companhia.'],
   vigia: ['Sou da 2ª escola, a dos Vigias. Os armeiros torcem o nariz para os nossos poderes.', 'Já vi a Ave de Fogo em sonho. Quase ninguém acredita.'],
   arauto: ['Sou da 4ª escola, a dos Arautos. Levo notícias boas a cada vila de Shalém.', 'Ultimamente andam dando penas na rua. Pena de verdade não se distribui assim.'],
+  pastor: ['Sou da 5ª escola, a dos Pastores. Nós ficamos: cuidamos de quem chega, de quem cai e de quem volta.', 'Joshua não é da nossa escola. Mesmo assim, as ovelhas conhecem a voz dele melhor que a minha.'],
 };
-[['navegante', 'Navegante', 3.5, 11, 2], ['vigia', 'Vigia', -5, 9, -1], ['arauto', 'Arauto', 12, -6, -2]].forEach(([id, nome, x, z, r], i) => NPCS.push(npc(id, nome, x, z, r, gente({ pele: ['#8f5b3a', '#d6a27a', '#b97b52'][i], roupa: ['#3f7f8f', '#8a5a9c', '#c9503f'][i], manto: i < 2, corpo: [[ico(.43, 1), ['#231a1a', '#a8692f', '#77717a'][i], [0, 2.05, -.09]]] }))));
+/* o que cada escola diz depois que Larkin sobe ao trono */
+const FALAS_R = {
+  navegante: ['Metade da minha escola já recebeu a pena. Os barcos estão parados no cais.', 'Gente que atravessava tempestade agora tem medo de ficar um dia sem ela.'],
+  vigia: ['Eu vi a Ave em sonho, e acordei com o rosto quente. Da praça eu saí com frio.', 'Amados, não creiam em todo espírito. 1 João 4:1. Foi o que eu disse, e me chamaram de invejoso.'],
+  arauto: ['O Grande Clérigo me mandou anunciar o novo rei em cada vila de Shalém.', 'A carta está aqui, pronta. Há três dias eu não consigo sair pelo portão.'],
+  pastor: ['Levei as ovelhas até a praça. Nenhuma passou da fonte.', 'Elas não seguem voz de estranho. João 10:5. Queria que a gente fosse assim.'],
+};
+[['navegante', 'Navegante', 3.5, 11, 2], ['vigia', 'Vigia', -5, 9, -1], ['arauto', 'Arauto', 12, -6, -2], ['pastor', 'Pastor', 16.5, -6.8, .5]].forEach(([id, nome, x, z, r], i) => NPCS.push(npc(id, nome, x, z, r, gente({ pele: ['#8f5b3a', '#d6a27a', '#b97b52', '#e0b08c'][i], roupa: ['#3f7f8f', '#8a5a9c', '#c9503f', '#6f9a4f'][i], manto: i < 2, gola: i === 3 ? '#f4efe4' : undefined, corpo: [[ico(.43, 1), ['#231a1a', '#a8692f', '#77717a', '#5a3a26'][i], [0, 2.05, -.09]], ...(i === 3 ? [[cil(.62, .66, .07, 10), '#d9b877', [0, 2.22, 0]], [cil(.3, .36, .26, 8), '#d9b877', [0, 2.36, 0]]] : [])], maoD: i === 3 ? [[cil(.045, .055, 2.4, 6), '#8a6242', [0, -.45, .1]]] : [] }))));
 /* os dois que não foram escolhidos ficam em Sião. As falas mudam com a caminhada: começo, depois das águas e perto do fim */
 const COLEGAS = Object.keys(TRIO).map(k => { const g = gente(TRIO[k].g), l = new T.Mesh(laminas[TRIO[k].estilo](0), MAT); l.position.set(0, -.62, .08); l.rotation.x = PI / 2 - .25; l.castShadow = true; g.bD.add(l); cena.add(g); return { id: 'colega', k, tipo: 'npc', nome: TRIO[k].n, x: 0, z: 0, g, alt: 2.9 }; });
 const VAGAS_C = [[4.4, -10.6, 1.9], [6.6, -11.4, -1.2]]; for (const [x, z] of VAGAS_C) obst(x, z, .6);
@@ -323,19 +344,58 @@ const reunir = quem => { let i = 0; for (const c of COLEGAS) { c.g.visible = c.k
 const FALAS_C = {
   haru: [['Minha família forma mestres da katana há nove gerações. Não posso ser a primeira falha.', 'Já treinei quatro horas hoje. Ainda não está bom.'],
     ['Errei o mesmo golpe cem vezes, e Bezalel me mandou descansar. Descansar!', 'Ele disse que fé não se ganha por esforço. Estou me esforçando para entender isso.'],
-    ['Hoje errei na frente de todo mundo, e ninguém foi embora.', 'Efésios 2:8 diz que é presente. Decorei isso na infância. Só agora escutei.']],
+    ['Hoje errei na frente de todo mundo, e ninguém foi embora.', 'Efésios 2:8 diz que é presente. Decorei isso na infância. Só agora escutei.'],
+    ['Poder sem treino, sem espera, sem erro… No meu primeiro dia aqui, eu teria aceitado aquela pena.', 'Hoje eu sei a diferença. Presente não prende quem recebe.']],
   tariq: [['Minha família vende tecido e tempero em toda feira das Areias, com peso justo. Quem rouba na balança não come à nossa mesa.', 'Aí a cura apareceu nas minhas mãos, e eu logo fiz as contas: quanto será que vale?'],
     ['Curei uma senhora e já ia dizer o preço. Ela só tinha um pão, e quis dividir comigo.', 'Meu pai ensinou que preço justo é para o que a gente compra. E isto aqui eu não comprei.'],
-    ['Hoje curei onze pessoas. Lucro: zero. Nunca voltei tão leve para casa.', '“De graça recebestes, de graça dai.” Mateus 10:8. É o melhor negócio que já ouvi.']],
+    ['Hoje curei onze pessoas. Lucro: zero. Nunca voltei tão leve para casa.', '“De graça recebestes, de graça dai.” Mateus 10:8. É o melhor negócio que já ouvi.'],
+    ['De graça, na praça, para qualquer um? Cresci em feira. Fui procurar o preço dessa pena.', 'Achei. Está no rosto das pessoas.']],
   elia: [['Você dormiu mal, está com fome e quer que eu pense que não. Acertei?', 'Leio qualquer pessoa num olhar. Eu chamo de dom. Os outros chamam de outra coisa.'],
     [q => q === 'haru' ? 'Eu te disse que tanto treino é medo. Era verdade. Pela sua cara, não ajudou.' : 'Eu te disse que você põe preço em tudo. Era verdade. Pela sua cara, não ajudou.', 'Depois me perguntaram o que vejo quando olho para mim. Mudei de assunto.'],
-    ['Olhei meu reflexo na fonte, sem pressa. Tinha uma trave bem ali. Mateus 7:5.', 'Desculpe pelo que eu disse. Não pela verdade: pelo jeito.']],
+    ['Olhei meu reflexo na fonte, sem pressa. Tinha uma trave bem ali. Mateus 7:5.', 'Desculpe pelo que eu disse. Não pela verdade: pelo jeito.'],
+    ['Olhei para o novo rei e não consegui ler nada. Isso nunca me aconteceu.', 'O Clérigo sorri com a boca inteira. Os olhos ficam parados.']],
 };
 const penaEscura = [[con(.09, .9, 4), '#3d2c4e', [0, -.45, .35], [.5, 0, 0]], [con(.05, .6, 4), new T.Color(1.4, .3, 2), [0, -.42, .38], [.5, 0, 0]]];
 const MENSAGEIRO = npc('mensageiro', 'Mensageiro', -12, -4, 1.2, gente({ pele: '#d6b08c', roupa: '#f1ead8', gola: '#caa24a', cinto: '#caa24a', manto: 1, corpo: [[ico(.42, 1), '#8a7a5a', [0, 2.05, -.09]]], maoD: penaEscura }));
 /* cativos: aceitaram a pena falsa. Só a pena da Ave verdadeira solta */
 const vago = (x, z) => { for (let i = 0; i < 90; i++) { const a = i * 2.4, d = i * .18, X = x + cos(a) * d, Z = z + sin(a) * d; if (chao(X, Z) > AGUA + .3 && !(grade.get(chave(X, Z)) || []).some(o => hypot(o.x - X, o.z - Z) < o.r + 1.3)) return [X, Z]; } return [x, z]; };
-const CATIVOS = [[48, 44], [-56, -28], [84, -50], [-30, 104]].map(([x, z], i) => { const [X, Z] = vago(x, z), n = npc('cativo', 'Cativo', X, Z, i * 1.7, gente({ pele: ['#8f5b3a', '#d6a27a', '#b97b52', '#e0b08c'][i], roupa: '#6f6a74', manga: '#8a8490', manto: i % 2, corpo: [[ico(.43, 1), ['#231a1a', '#a8692f', '#4b3a30', '#77717a'][i], [0, 2.05, -.09]], [new T.TorusGeometry(.5, .07, 5, 12), '#3d2c4e', [0, 1.15, 0], [PI / 2, 0, 0]], [new T.TorusGeometry(.46, .07, 5, 12), '#3d2c4e', [0, .85, 0], [PI / 2, .2, 0]]], maoD: penaEscura })); n.i = i; return n; });
+/* amarras e pena ficam em peças separadas, para cair quando a pessoa é liberta */
+const amarrasGeo = juntar([[new T.TorusGeometry(.5, .07, 5, 12), '#3d2c4e', [0, 1.15, 0], [PI / 2, 0, 0]], [new T.TorusGeometry(.46, .07, 5, 12), '#3d2c4e', [0, .85, 0], [PI / 2, .2, 0]], ...[0, 1, 2, 3].map(i => [new T.TorusGeometry(.09, .03, 4, 7), '#57436b', [.42 + i * .03, .72 - i * .15, .2], [0, i % 2 * PI / 2, 0]])]), penaGeo = juntar(penaEscura);
+const amarrar = g => { g.am = new T.Mesh(amarrasGeo, MAT); g.pn = new T.Mesh(penaGeo, MAT); g.am.castShadow = true; g.add(g.am); g.bD.add(g.pn); return g; };
+const morador = ([pele, roupa, cabelo, manto]) => amarrar(gente({ pele, roupa, manga: '#d8cbb4', manto, corpo: [[ico(.43, 1), cabelo, [0, 2.05, -.09]]] }));
+const VISUAL = [['#8f5b3a', '#b5653f', '#231a1a', 0], ['#d6a27a', '#5f86a8', '#a8692f', 1], ['#b97b52', '#7a8a4a', '#4b3a30', 0], ['#e0b08c', '#a86a86', '#77717a', 1], ['#9c6140', '#4f8f86', '#1d1719', 0], ['#d9a37c', '#c79a4a', '#6b3a22', 1]];
+/* 0 a 3 estão pelo mundo; 4 a 6 são os três vizinhos levados de Sião */
+const CATIVOS = [[48, 44], [-56, -28], [84, -50], [-30, 104], [ACAMPA.x - 2.4, ACAMPA.z + 1], [ACAMPA.x, ACAMPA.z + 2.6], [ACAMPA.x + 2.4, ACAMPA.z + 1]].map(([x, z], i) => {
+  const [X, Z] = vago(x, z), n = npc('cativo', 'Cativo', X, Z, i < 4 ? i * 1.7 : 0, morador(i < 4 ? [['#8f5b3a', '#7d8f9a', '#231a1a', 0], ['#d6a27a', '#a08a6a', '#a8692f', 1], ['#b97b52', '#8a7a94', '#4b3a30', 0], ['#e0b08c', '#7f9a86', '#77717a', 1]][i] : VISUAL[i - 4]));
+  return Object.assign(n, { i, ox: X, oz: Z, r: .5, dir: 0, ph: 0, casa: [[-8.5, 11], [-2, 12.5], [9, 9.5], [12.5, 5], [-15, 8], [15.5, -1.5], [8, 14.5]][i], livreN: ['Liberto', 'Liberta', 'Liberto', 'Liberta', 'Oleiro', 'Tecelã', 'Porteiro'][i] });
+});
+const livre = c => S.livres.includes(c.i), ativo = c => S.q >= (c.i < 4 ? 3 : 7), presos = () => CATIVOS.filter(c => ativo(c) && !livre(c));
+const FALAS_L = [['Respiro de novo! Aquela pena prometia tudo e só apertava.', 'Marta me deu pão e não perguntou nada. Chorei no segundo pedaço.'], ['Voltei andando com as minhas próprias pernas. Parece pouco. Não é.'], ['Eu achava que mandava na pena. Ela deixava eu achar.'], ['Quando a corrente caiu, fiquei com medo de não saber mais viver sem ela. Estou aprendendo.'],
+  ['Hoje fiz um vaso só. Ficou torto. É o mais bonito que já fiz.'], ['A saudade voltou, e dói. Mas é minha, e eu senti falta dela.'], ['Voltei para o portão. Agora eu pergunto o nome de quem passa.']];
+
+/* praça: o trono de Larkin, o Grande Clérigo e o povo. Só aparecem depois de Hell's Gate */
+const TRONO = { x: -12, z: -5, dir: .55 }, noTrono = (fx, lx = 0) => ({ x: TRONO.x + sin(TRONO.dir) * fx + cos(TRONO.dir) * lx, z: TRONO.z + cos(TRONO.dir) * fx - sin(TRONO.dir) * lx });
+const trono = new T.Mesh(juntar([[cil(2.9, 3.1, .3, 18), '#b9b0a0', [0, .15, 0]], [cil(2.3, 2.4, .3, 18), '#d9d2c4', [0, .45, 0]], [cx(1.3, .05, 2.2), '#7a2440', [0, .62, 1]], [cx(1.3, .05, 1), '#7a2440', [0, .32, 2.45]],
+  [cx(1.9, .75, 1.4), '#4a3040', [0, .97, -.6]], [cx(1.5, .1, 1.2), '#8f2f4a', [0, 1.38, -.55]], [cx(2, 3.4, .3), '#4a3040', [0, 2.2, -1.35]], [cx(1.4, 2.5, .1), '#7a2440', [0, 2.3, -1.17]], [cx(2.3, .22, .42), '#caa24a', [0, 3.95, -1.35]], [cx(.2, 3.5, .4), '#caa24a', [1.05, 2.2, -1.35]], [cx(.2, 3.5, .4), '#caa24a', [-1.05, 2.2, -1.35]],
+  ...[1, -1].flatMap(s => [[cx(.24, .5, 1.3), '#caa24a', [s * .95, 1.5, -.55]], ...[0, 1, 2].map(i => [con(.2, 2.1 - i * .45, 4), i % 2 ? '#e0bd62' : '#caa24a', [s * (1.75 - i * .1), 4.25 - i * .42, -1.35], [0, 0, -s * (.95 + i * .22)]]), [cil(.06, .08, 4.6, 6), '#5d4331', [s * 2.5, 2.3, -.9]], [cx(.9, 2.2, .06), '#5a2a6a', [s * 2.5, 3.3, -.82]], [cx(.3, .3, .08), '#caa24a', [s * 2.5, 3.5, -.8], [0, 0, PI / 4]]])]), MAT);
+trono.position.set(TRONO.x, chao(TRONO.x, TRONO.z), TRONO.z); trono.rotation.y = TRONO.dir; trono.castShadow = trono.receiveShadow = true; cena.add(trono); const tronoOb = obst(TRONO.x, TRONO.z, 3.2);
+const LARKIN = (() => {
+  const cab = '#2c2436', g = gente({ pele: '#e0b894', roupa: '#6a2340', manga: '#7f7c8e', gola: '#caa24a', cinto: '#caa24a', calca: '#3a2a3a', escala: 1.2, corpo: [[ico(.44, 1), cab, [0, 2.04, -.1]], [cx(.78, 1.05, .2), cab, [0, 1.62, -.34]], [cx(.16, .85, .2), cab, [.37, 1.62, -.02], [0, 0, .08]], [cx(.16, .85, .2), cab, [-.37, 1.62, -.02], [0, 0, -.08]], [cx(.46, .13, .1), cab, [0, 1.7, .31]], [cx(.12, .2, .1), cab, [0, 1.62, .33]],
+    [cil(.42, .4, .2, 12), '#e0b43c', [0, 2.2, 0]], ...Array.from({ length: 8 }, (_, i) => [con(.085, .36, 4), '#e0b43c', [sin(i * PI / 4) * .39, 2.45, cos(i * PI / 4) * .39]]), [ico(.07), '#d63f4c', [0, 2.2, .41]], [ico(.05), '#8fc4e8', [.2, 2.2, .36]], [ico(.05), '#8fc4e8', [-.2, 2.2, .36]], [cx(.84, .2, .6), '#3a2a3a', [0, 1.44, 0]], [cx(.14, .95, .06), '#caa24a', [.12, 1.1, .4], [0, 0, .5]]] });
+  g.pE.visible = g.pD.visible = false; for (const s of [1, -1]) g.add(peca([[cx(.28, .26, .75), '#3a2a3a', [0, 0, .3]], [cil(.14, .12, .6, 6), '#3a2a3a', [0, -.3, .62]], [cx(.3, .1, .3), '#caa24a', [0, -.2, .62]], [cx(.26, .18, .44), '#2b2024', [0, -.56, .7]]], g.mat, .22 * s, .72, 0));
+  g.bD.rotation.set(-.75, 0, -.2); g.bE.rotation.set(-1.15, 0, .45); const lanca = peca([[cil(.05, .05, 3.6, 6), '#5d4331', [0, .3, 0]], [con(.17, .55, 4), '#cfd6de', [0, 2.35, 0]], [con(.17, .3, 4), '#cfd6de', [0, 1.95, 0], [PI, 0, 0]], [ico(.1), '#caa24a', [0, 1.78, 0]]], MAT, .84, 1.15, .62); g.add(lanca);
+  const p = noTrono(-.55), n = { id: 'larkin', tipo: 'npc', nome: 'Larkin', x: p.x, z: p.z, g, alt: 4.5, alc: 4.6 }; g.position.set(p.x, chao(p.x, p.z) + .5, p.z); g.rotation.y = TRONO.dir; cena.add(g); return n;
+})();
+const pClerigo = noTrono(1.4, 2.3), CLERIGO = npc('clerigo', 'Grande Clérigo', pClerigo.x, pClerigo.z, TRONO.dir, gente({ pele: '#e3c4a4', roupa: '#f4efe4', manga: '#f4efe4', gola: '#caa24a', cinto: '#caa24a', manto: 1, escala: 1.1, corpo: [[cil(.44, .4, .22, 10), '#caa24a', [0, 2.18, 0]], [con(.42, .85, 4), '#f4efe4', [0, 2.68, 0], [0, PI / 4, 0], [1, 1, .6]], [cx(.1, .5, .05), '#caa24a', [0, 2.5, .25], [-.25, 0, 0]], ...[1, -1].map(s => [con(.08, .3, 5), '#e6d9bd', [s * .42, 2.34, .06], [.2, 0, -s * .8]]), [cx(.26, .34, .1), '#d8d2c8', [0, 1.68, .33]], [cx(.2, 1.3, .06), '#caa24a', [.18, .85, .47], [-.12, 0, 0]], [cx(.2, 1.3, .06), '#caa24a', [-.18, .85, .47], [-.12, 0, 0]], [cx(1, 1.4, .08), '#5a2a6a', [0, .95, -.5], [.16, 0, 0]]], maoE: [[cil(.045, .05, 2.8, 6), '#caa24a', [0, -.4, .12]], [con(.13, .8, 4), '#3d2c4e', [0, 1.35, .12]], [ico(.12), new T.Color(1.5, .5, 2.2), [0, .95, .12]]] }));
+CLERIGO.g.position.y += .3; barrar(CLERIGO.ob, 0); CLERIGO.alt = 3.9; // fica em cima do estrado, que já é o obstáculo
+const POVO = [[-5.6, -7], [-5.2, -4.4], [-5.4, -1.8], [-7.4, 1.6], [-4.9, .9], [-2.8, -5.8]].map(([x, z], i) => Object.assign(npc('povo', ['Oleiro', 'Tecelã', 'Porteiro', 'Vizinha', 'Vizinho', 'Vizinha'][i], x, z, atan2(TRONO.x - x, TRONO.z - z), morador(VISUAL[i])), { i, d0: atan2(TRONO.x - x, TRONO.z - z) }));
+const FALAS_P = [
+  ['Quarenta vasos numa noite! A pena trabalha por mim.', 'Só não consigo parar. Olhe as minhas mãos. Elas não param.'],
+  ['Pedi à pena para não sentir mais saudade da minha mãe. Ela atendeu na hora.', 'Agora não sinto mais nada. Nem dela, nem de ninguém.'],
+  ['No começo ela fazia o que eu mandava. Agora ela pede, e eu faço.', 'Hoje ela pediu que eu não falasse com armeiro. Acho melhor você ir.'],
+  ['Meu vizinho recebeu a dele primeiro. Eu não ia ficar para trás.'], ['O rei é tão calmo, não é? Dá vontade de não pensar em mais nada.'], ['Dizem que quem recusa a pena tem inveja do rei. Eu não quero que falem isso de mim.'],
+];
+const barraca = new T.Mesh(juntar([[con(2.1, 2.4, 4), '#6a3a5a', [-5, 1.2, -2.6], [0, PI / 4, 0]], [con(1.8, 2, 4), '#5a2a6a', [5, 1, -2.4], [0, .5, 0]], [cil(.06, .08, 3.6, 6), '#5d4331', [0, 1.8, -3.4]], [cx(1.1, .8, .05), '#7a2440', [.58, 3.1, -3.4]], [cx(.28, .28, .08), '#caa24a', [.58, 3.1, -3.36], [0, 0, PI / 4]], ...[0, 1, 2].map(i => [cil(.09, .09, 1, 5), '#5d4331', [0, .1, -1.2], [PI / 2, i * 1.05, 0, 'YXZ']]), [con(.25, .7, 5), new T.Color(3, 1, .2), [0, .4, -1.2]]]), MAT); barraca.position.set(ACAMPA.x, chao(ACAMPA.x, ACAMPA.z), ACAMPA.z); barraca.castShadow = true; cena.add(barraca);
 
 /* ───────── 4 · efeitos ───────── */
 const fxs = [], depois = [], letras = [];
@@ -397,7 +457,7 @@ const PECAS = {
 const ESTILOS = {
   katana: { n: 'Katana', d: 'Golpes rápidos', vel: 1.55, dano: .85, alc: 2.7, arco: 0 }, cimitarra: { n: 'Cimitarra', d: 'Corta todos à frente', vel: 1.15, dano: 1.08, alc: 2.7, arco: 1 }, sabre: { n: 'Sabre', d: 'Mais alcance e dano', vel: 1.05, dano: 1.25, alc: 3.6, arco: 0 },
 };
-const novo = () => ({ x: 4, z: 7, nv: 1, xp: 0, moedas: 15, pao: 3, pontos: 0, rank: {}, vaga: [null, null, null], pecas: { espada: 1 }, estilo: 'katana', jardim: false, angular: false, agua: 3, tAgua: 0, rega: {}, ma: Array(9).fill(0), mac: Array(9).fill(0), viuJardim: false, quem: null, domx: 0, decor: {}, verso: null, suco: {}, falsa: false, preso: 0, ave: false, clamou: 0, corte: Array(9).fill(0), livres: [], q: 0, qe: 0, qn: 0, ov: [0, 0, 0], baus: [], vida: 1e9, en: 1e9, fim: false });
+const novo = () => ({ x: 4, z: 7, nv: 1, xp: 0, moedas: 15, pao: 3, pontos: 0, rank: {}, vaga: [null, null, null], pecas: { espada: 1 }, estilo: 'katana', jardim: false, angular: false, agua: 3, tAgua: 0, rega: {}, ma: Array(9).fill(0), mac: Array(9).fill(0), viuJardim: false, quem: null, domx: 0, decor: {}, verso: null, suco: {}, falsa: false, preso: 0, ave: false, clamou: 0, corte: Array(9).fill(0), livres: [], q: 0, qe: 0, qn: 0, ov: [0, 0, 0], baus: [], ouvidos: [], vida: 1e9, en: 1e9, fim: false });
 let S = novo(), h;
 const zerar = () => { h = { x: S.x, z: S.z, r: .55, alt: 2.8, dir: 0, ph: 0, anda: 0, cd: {}, atk: 0, golpe: 0, alvo: null, ordem: null, bufs: {}, combate: 0, marca: 0, preso: 0 }; };
 zerar();
@@ -415,7 +475,8 @@ const fe = () => eh('haru') && S.vida < vidaMax() / 2;
 const ataque = () => (10 + S.nv * 3.5 + S.pecas.espada * 5) * (S.jardim ? 1.15 : 1) * (S.angular ? 1.3 : 1) * (1 + sucos('amor') * .04) * (fe() ? 1.1 + nivelDom() * .06 : 1) * (buf('palavra') ? h.bufs.palavra.v : 1) * (buf('mansidao') ? h.bufs.mansidao.v : 1) * (buf('pena') ? 1.6 : buf('falsa') ? 1.5 : 1) * (buf('marcas') ? .7 : 1);
 const velocidade = () => 7.6 * (1 + (S.pecas.calcado || 0) * .04) * (1 + sucos('alegria') * .04) * (1 - S.ma[8] * .04) * (S.jardim && h.combate <= 0 ? 1.22 : 1) * (buf('alegria') ? h.bufs.alegria.v : 1) * (buf('pena') ? 1.25 : 1) * (buf('marcas') ? .7 : 1);
 const vestir = () => { espada.geometry.dispose(); espada.geometry = laminaJ.geometry = laminas[S.estilo](S.jardim); elmo3d.visible = !!S.pecas.elmo; escudo3d.visible = !!S.pecas.escudo; couraca3d.visible = !!S.pecas.couraca; trajar(S.quem || 'haru'); };
-const seguro = p => p.x > 500 || hypot(p.x, p.z) < 27;
+let cerco = false; // verdadeiro durante a luta na praça
+const seguro = p => p.x > 500 || !cerco && hypot(p.x, p.z) < 27;
 const voando = e => e === h && buf('voo');
 const fechado = (x, z, voa) => x > 500 ? hypot(x - JX, z) > RJ - .6 : abs(x) > 211 || abs(z) > 211 || !voa && chao(x, z) < AGUA - .75;
 const mover = (e, dx, dz, passo) => {
@@ -484,7 +545,7 @@ const projs = [];
 const bolaGeo = juntar([[con(.4, 1.6, 6), '#ffffff', [0, 0, -.4], [-PI / 2, 0, 0]], [ico(.45, 1), '#ffffff', [0, 0, .3]]]);
 const lancar = (x, z, dx, dz, v, vida, r, c, bate, y = 1.2) => { const m = new T.Mesh(bolaGeo, luz(c, .95)); m.rotation.y = atan2(dx, dz); m.scale.setScalar(r); cena.add(m); projs.push({ x, z, dx, dz, v, t: vida, r, m, y, bate, c, vistos: new Set() }); };
 const F = {
-  amor: { n: 'Amor', p: 'projeção de energia', c: '#d63f4c', en: 16, cd: () => 3.5, d: r => `Lança uma onda que atravessa os inimigos. Dano ${dn(1.1 + r * .3)}.${r > 2 ? ` Depois, você voa por ${(r * .6).toFixed(1).replace('.', ',')} s.` : ''}`, u: r => { if (r > 2) h.bufs.voo = { t: r * .6 }; const a = mira(), d = ataque() * (1.1 + r * .3); lancar(h.x, h.z, a.dx, a.dz, 25, .75, 1.5, '#ff6f7c', e => ferir(e, d)); bip(520, .25, 'sawtooth', .035, 160); } },
+  amor: { n: 'Amor', p: 'projeção de energia', c: '#d63f4c', en: 16, cd: () => 3.5, d: r => `Lança uma onda que atravessa os inimigos. Dano ${dn(1.1 + r * .3)}.${r > 2 ? ` Depois, você voa por ${(r * .6).toFixed(1).replace('.', ',')} s.` : ''}`, u: r => { if (r > 2) { h.bufs.voo = { t: r * .6 }; anel(h.x, h.z, .4, 4.5, '#ffe3ea', .6); for (let i = 0; i < 22; i++) { const q = i / 22 * 6.3; brilha(h.x + cos(q) * .6, h.y + 1.2, h.z + sin(q) * .6, i % 3 ? '#fff4f6' : '#ff9ab0', .4, .7 + random() * .5, cos(q) * 4, 1 + random() * 3, sin(q) * 4, 3); } } const a = mira(), d = ataque() * (1.1 + r * .3); lancar(h.x, h.z, a.dx, a.dz, 25, .75, 1.5, '#ff6f7c', e => ferir(e, d)); bip(520, .25, 'sawtooth', .035, 160); } },
   alegria: { n: 'Alegria', p: 'velocidade', c: '#ee7f22', en: 18, cd: r => 9 - r * .7, d: r => `Avança num salto e corre ${20 + r * 8}% mais por 4 s.`, u: r => { const a = mira(); h.bufs.dash = { t: .22, dx: a.dx, dz: a.dz }; h.bufs.alegria = { t: 4, v: 1.2 + r * .08 }; h.ordem = null; bip(300, .2, 'triangle', .05, 900); } },
   paz: { n: 'Paz', p: 'visão aberta', c: '#8fc4e8', en: 25, cd: r => 18 - r, d: r => `Revela os Ocultos e acalma quem está perto por ${(2 + r * .5).toFixed(1)} s.`, u: r => { revelar = 10; for (const e of alvos(h.x, h.z, 10)) e.calmo = (2 + r * .5) * (e.chefe ? .4 : 1); anel(h.x, h.z, 1, 10, '#bfe4ff', .7); acorde(523, 659); } },
   paciencia: { n: 'Paciência', p: 'vigor', c: '#8a6242', en: 25, cd: r => 16 - r, d: r => `Por 6 s recebe ${25 + r * 8}% menos dano e recupera energia.`, u: r => { h.bufs.paciencia = { t: 6, v: .75 - r * .08 }; anel(h.x, h.z, 3, 1, '#d9b98a', .5); bip(180, .4, 'triangle', .07, 260); } },
@@ -535,7 +596,7 @@ const penaG = new T.Mesh(juntar([[con(.28, 1.5, 4), '#ff8a2a', [0, .35, 0], [0, 
 const receberPena = () => {
   h.bufs.pena = { t: 12 }; h.bufs.marcas = h.bufs.falsa = null; libertar(9); curar(vidaMax() * .3); S.en = enMax(); coluna(h.x, h.z, 2.4, '#ff8a2a', 1.2); anel(h.x, h.z, .5, 9, '#ff8a2a', .7); solta(h.x, h.y + 1, h.z, '#ffb04a', 40, 9, 9); for (const e of alvos(h.x, h.z, 8)) ferir(e, ataque() * 1.5); tremor = .5; acorde(262, 392, 523, 784);
 };
-const cativoPerto = () => !h.fora && CATIVOS.find(c => !S.livres.includes(c.i) && dist(c, h) < 11), noChefe = () => chefe.bravo && !chefe.morto && dist(chefe, h) < 30;
+const cativoPerto = () => !h.fora && presos().find(c => dist(c, h) < 11), noChefe = () => [chefe, falsaAve].some(c => c.bravo && !c.morto && dist(c, h) < 30);
 const descer = pediu => {
   S.clamou = 0; h.cd.ave = 80; voo = 6; const c = cativoPerto();
   if (c) { avisar(pediu ? 'A Ave ouviu, e desce sobre quem está preso' : 'A Ave desce sobre quem está preso', 1); return daqui(1.3, () => libertar(12)); }
@@ -549,7 +610,7 @@ const responder = () => {
   if (h.morto) return; const f = S.vida / vidaMax(), preso = S.falsa || S.preso > 0, aperto = cativoPerto() || preso ? .5 : f < .35 ? .4 : noChefe() ? .3 : h.lutou ? .1 : .03;
   if (S.ave && !(h.cd.ave > 0) && !penaChao && random() < aperto + (aperto > .2 ? min(.4, (S.clamou - 1) * .15) : 0)) return descer(1); // quem persevera é ouvido (Lucas 18:1-8)
   if (f < .6 && random() < .55) { h.bufs.marcas = null; curar(vidaMax() * .35); coluna(h.x, h.z, 1.4, '#ffe9b0', 1.2); acorde(440, 554, 659); return avisar('Um calor te cobre, e as forças voltam'); }
-  if (h.combate <= 0 && !h.fora && random() < .65) { const l = [...(S.ave ? CATIVOS.filter(c => !S.livres.includes(c.i)) : []), ...BAUS.filter(b => !S.baus.includes(b.i))].sort((a, b) => dist(a, h) - dist(b, h))[0]; if (l) { h.guia = { x: l.x, z: l.z, t: 25 }; acorde(523, 784); return avisar('O vento sopra numa direção. Siga o brilho dourado'); } }
+  if (h.combate <= 0 && !h.fora && random() < .65) { const l = [...(S.ave ? presos() : []), ...BAUS.filter(b => !S.baus.includes(b.i))].sort((a, b) => dist(a, h) - dist(b, h))[0]; if (l) { h.guia = { x: l.x, z: l.z, t: 25 }; acorde(523, 784); return avisar('O vento sopra numa direção. Siga o brilho dourado'); } }
   h.bufs.graca = { t: 12 }; anel(h.x, h.z, 3, .6, '#fff4d0', .8); acorde(392, 494, 587); avisar('“A minha graça te basta.” 2 Coríntios 12:9');
 };
 const passoAve = dt => {
@@ -568,9 +629,20 @@ const usarFalsa = () => {
 };
 const libertar = raio => {
   let n = 0; if ((S.falsa || S.preso) && buf('pena')) { S.falsa = false; S.preso = 0; n++; avisar('A pena verdadeira queimou as correntes. Você está livre.', 1); }
-  if (!h.fora) for (const c of CATIVOS) if (!S.livres.includes(c.i) && dist(c, h) < raio) { S.livres.push(c.i); n++; coluna(c.x, c.z, 1.6, '#ffd27a', 1.6); solta(c.x, chao(c.x, c.z) + 1, c.z, '#3d2c4e', 24, 7, 7); S.moedas += 30; ganharXp(80); avisar(S.livres.length < CATIVOS.length ? `Um cativo foi liberto: ${S.livres.length} de ${CATIVOS.length}` : 'Todos os cativos estão livres', 1); }
+  if (!h.fora) for (const c of presos()) if (dist(c, h) < raio) { S.livres.push(c.i); n++; soltar(c); coluna(c.x, c.z, 1.6, '#ffd27a', 1.6); solta(c.x, chao(c.x, c.z) + 1, c.z, '#3d2c4e', 24, 7, 7); S.moedas += 30; ganharXp(80); avisar('As amarras caíram. Alguém volta livre para Sião', 1); }
   if (n) salvar(); return n;
 };
+/* livre: as amarras caem, a pena escura some, e a pessoa volta andando para Sião */
+const soltar = c => { c.nome = c.livreN; c.cai = .9; c.indo = 1.3; c.trava = 0; c.g.pn.visible = false; barrar(c.ob, 0); acorde(440, 554, 659); };
+const emCasa = c => { [c.x, c.z] = c.casa; c.indo = 0; c.g.am.visible = c.g.pn.visible = false; c.nome = c.livreN; c.g.rotation.y = atan2(-c.x, 4 - c.z); barrar(c.ob, 0); animar(c.g, 0, 0, 0, 0); c.g.position.set(c.x, chao(c.x, c.z), c.z); };
+const arrumarCativos = () => { for (const c of CATIVOS) { c.cai = 0; c.g.am.position.y = 0; c.g.am.scale.setScalar(1); if (S.livres.includes(c.i)) { emCasa(c); continue; } c.x = c.ox; c.z = c.oz; c.indo = 0; c.nome = 'Cativo'; c.g.am.visible = c.g.pn.visible = true; c.g.position.set(c.x, chao(c.x, c.z), c.z); } };
+const moverLivres = (dt, t) => { for (const c of CATIVOS) {
+  if (c.cai > 0) { c.cai -= dt; const k = 1 - max(0, c.cai) / .9; c.g.am.position.y = -k * k * 1.05; c.g.am.scale.set(1 + k * .9, 1 - k * .7, 1 + k * .9); if (c.cai <= 0) { c.g.am.visible = false; solta(c.x, chao(c.x, c.z) + .2, c.z, '#57436b', 14, 4, 3); } }
+  if (!c.indo) continue; if (c.indo > 1) { c.indo = max(1, c.indo - dt * .25); c.g.bE.rotation.x = c.g.bD.rotation.x = -2.5; continue; } // primeiro ergue os braços, depois anda
+  const [X, Z] = c.casa, d = hypot(X - c.x, Z - c.z); if (d < .6 || dist(c, h) > 60) { emCasa(c); continue; }
+  const a = atan2(X - c.x, Z - c.z), x = c.x, z = c.z, v = min(6.2, 1.5 + d * 2) * dt; c.trava > 1 ? (c.x += sin(a) * v, c.z += cos(a) * v, c.trava -= dt * .5) : mover(c, sin(a), cos(a), v); if (hypot(c.x - x, c.z - z) < v * .35) c.trava += dt * 2;
+  c.dir = girar(c.dir, atan2(c.x - x, c.z - z), dt * 8); c.ph += dt * 9; c.g.position.set(c.x, chao(c.x, c.z), c.z); c.g.rotation.y = c.dir; animar(c.g, c.ph, 1, 0, t); if (random() < dt * 5) brilha(c.x, c.g.position.y + .3, c.z, '#ffd27a', .35, .7, 0, .8, 0, 0);
+} };
 const comer = () => { if (h.morto || h.cd.pao > 0) return; if (!S.pao) return avisar('Acabou o pão. Marta vende em Sião.'); if (S.vida >= vidaMax()) return avisar('Você já está com a vida cheia'); if (S.vida > vidaMax() * .8) atitude(4); S.pao--; h.cd.pao = 5; (h.max ??= {}).pao = 5; curar((45 + vidaMax() * .25) * (1 - S.ma[4] * .2)); bip(330, .15, 'triangle', .05, 440); };
 const voltarCapital = () => { if (h.morto || h.volta) return; if (h.fora) return sairJardim(); if (h.lutou && h.combate > 0) atitude(2); if (seguro(h)) return avisar('Você já está em Sião'); h.ordem = null; h.volta = 3; avisar('Voltando a Sião… fique parado'); anel(h.x, h.z, 3, .4, '#8fc4e8', 3); };
 
@@ -582,6 +654,8 @@ const TIPOS = {
   falso: { n: 'Falso mestre', nv: 5, vida: 115, atk: 18, xp: 58, m: [7, 13], vel: 4.4, alc: 11, cd: 2.1, ini: .55, visao: 14, r: .6, alt: 2.9, tiro: '#b05adf', g: () => gente({ pele: '#c9b29a', roupa: '#6a3a86', gola: '#d9b62e', manto: 1, corpo: [[con(.5, .9, 7), '#532c6b', [0, 2.35, -.05], [-.15, 0, 0]]], maoD: [[cil(.05, .05, 2, 5), '#3b2c28', [0, -.5, .1]], [ico(.2), new T.Color(2, .6, 3), [0, .6, .1]]] }) },
   sentinela: { n: 'Sentinela do Portão', nv: 7, vida: 360, atk: 38, xp: 130, m: [14, 24], vel: 3.5, alc: 2.6, cd: 2.2, ini: .65, visao: 12, r: 1.2, alt: 4, g: () => golem(1) },
   guardiao: { n: "Guardião de Hell's Gate", nv: 9, vida: 2600, atk: 48, xp: 900, m: [150, 200], vel: 3.7, alc: 4.4, cd: 2, ini: .6, visao: 19, r: 2.2, alt: 8.6, chefe: 1, g: () => golem(2.1) },
+  guarda: { n: 'Guarda da coroa', nv: 9, vida: 330, atk: 30, xp: 120, m: [14, 24], vel: 4.8, alc: 2.4, cd: 1.6, ini: .5, visao: 13, r: .6, alt: 3.1, g: () => gente({ pele: '#2b2530', roupa: '#7a2440', manga: '#8d8a98', calca: '#3a2a3a', gola: '#caa24a', cinto: '#caa24a', escala: 1.15, corpo: [[cil(.42, .44, .62, 8), '#8d8a98', [0, 1.95, 0]], [cx(.5, .1, .1), '#16141a', [0, 2, .4]], [con(.12, .5, 5), '#caa24a', [0, 2.48, 0]], [cx(.72, 1, .08), '#5a2a6a', [0, 1, -.42], [.15, 0, 0]]], maoD: [[cil(.04, .04, 2.3, 5), '#5d4331', [0, -.66, .5], [PI / 2, 0, 0]], [con(.11, .42, 4), '#dfe5ea', [0, -.66, 1.8], [PI / 2, 0, 0]]] }) },
+  falsaave: { n: 'Falsa Ave', nv: 11, vida: 4000, atk: 46, xp: 900, m: [150, 200], vel: 4.6, alc: 3.4, cd: 1.9, ini: .55, visao: 30, r: 1.5, alt: 4.4, chefe: 1, g: () => aveFalsa() },
 };
 const ins = [];
 const nascer = (tipo, x, z, extra) => { const K = TIPOS[tipo], g = K.g(); g.visible = false; cena.add(g); const e = { tipo, K, ...K, g, x, z, cx: x, cz: z, max: K.vida, dir: random() * 6, ph: random() * 6, t: random() * 3, esp: 0, ini: 0, golpe: 0, anda: 0, calmo: 0, brilho: 0, ...extra }; ins.push(e); return e; };
@@ -591,6 +665,10 @@ for (const [t, x, z, n] of [['sombra', 38, -24, 3], ['sombra', -38, 30, 3], ['so
   ['sentinela', -16, -122, 2], ['sentinela', 42, -128, 2], ['sentinela', -58, -148, 2], ['sentinela', 62, -160, 2], ['sentinela', 8, -148, 1]])
   for (let i = 0; i < n; i++) { let a = i / n * 6.3 + x, X = x + cos(a) * 3.5, Z = z + sin(a) * 3.5; nascer(t, X, Z); }
 const chefe = nascer('guardiao', PORTAO.x, PORTAO.z - 4, { dir: 0 });
+/* só existem na hora certa da história: os guardas no acampamento, a falsa ave na praça */
+const falsaAve = (p => nascer('falsaave', p.x, p.z, { fase: 99, morto: 1e9, queda: 0 }))(noTrono(4.5));
+for (const [x, z] of [[-5, 4.5], [5, 4.5], [0, 7], [-6.5, -.5], [6.5, -.5]]) nascer('guarda', ACAMPA.x + x, ACAMPA.z + z, { fase: 7, morto: 1e9, queda: 0 });
+const ligar = (e, sim) => { if (!sim) { e.morto = 1e9; e.queda = 0; e.bravo = false; e.g.visible = false; if (h.mira === e) h.mira = null; } else if (e.morto > 1e8) { e.morto = 0; e.vida = e.max; e.x = e.cx; e.z = e.cz; e.ini = e.golpe = e.calmo = e.chamou = 0; e.esp = 2.5; e.volta = e.bravo = false; e.g.scale.y = e.g.escala ??= e.g.scale.x; } };
 const visivel = e => !e.oculto || S.pecas.elmo || revelar > 0 || dist(e, h) < (eh('elia') ? 7.5 + nivelDom() * 2.5 : 4.5);
 
 const ferir = (e, n, crit) => {
@@ -608,10 +686,10 @@ const golpear = e => {
   else if (dist(e, h) < e.alc + 1.3) ferirHeroi(e.atk * (.9 + random() * .2), e);
 };
 const furia = (e, dt) => { // golpes especiais do chefe
-  if ((e.esp -= dt) > 0) return; e.esp = 5; e.rodada = (e.rodada || 0) + 1;
-  if (e.rodada % 2) { for (let i = 0; i < 3; i++) daqui(i * .45, () => { if (e.morto || h.morto) return; const x = h.x, z = h.z; aviso(x, z, 4.2, 1); daqui(1, () => { anel(x, z, 1, 4.5, '#ff8a2a'); solta(x, chao(x, z) + .5, z, '#ff7a2a', 18, 7, 8); tremor = .4; bip(90, .3, 'sawtooth', .08, 40); if (hypot(h.x - x, h.z - z) < 4.2) ferirHeroi(62, e, 1); }); }); }
-  else { aviso(e.x, e.z, 3, .8); daqui(.8, () => { if (e.morto) return; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; lancar(e.x, e.z, sin(a), cos(a), 9, 2.4, 1, '#ff6a2a', null); projs.at(-1).dano = 34; } bip(110, .4, 'sawtooth', .08, 60); }); }
-  const f = e.vida / e.max; if (f < .55 && !e.chamou) { e.chamou = 1; avisar('O portão se abre: lobos!'); for (let i = 0; i < 3; i++) nascer('lobo', e.x + (i - 1) * 4, e.z + 5, { temp: 1, bravo: true }); }
+  const fa = e === falsaAve; if ((e.esp -= dt) > 0) return; e.esp = 5; e.rodada = (e.rodada || 0) + 1;
+  if (e.rodada % 2) { for (let i = 0; i < 3; i++) daqui(i * .45, () => { if (e.morto || h.morto) return; const x = h.x, z = h.z; aviso(x, z, 4.2, 1); daqui(1, () => { if (e.morto) return; anel(x, z, 1, 4.5, fa ? '#b05adf' : '#ff8a2a'); solta(x, chao(x, z) + .5, z, fa ? '#a050e0' : '#ff7a2a', 18, 7, 8); tremor = .4; bip(90, .3, 'sawtooth', .08, 40); if (hypot(h.x - x, h.z - z) < 4.2) ferirHeroi(fa ? 50 : 62, e, 1); }); }); }
+  else { aviso(e.x, e.z, 3, .8); daqui(.8, () => { if (e.morto) return; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; lancar(e.x, e.z, sin(a), cos(a), 9, 2.4, 1, fa ? '#b05adf' : '#ff6a2a', null); projs.at(-1).dano = fa ? 28 : 34; } bip(110, .4, 'sawtooth', .08, 60); }); }
+  const f = e.vida / e.max; if (f < .55 && !e.chamou) { e.chamou = 1; avisar(fa ? 'Sombras saem das penas escuras!' : 'O portão se abre: lobos!'); for (let i = 0; i < 3; i++) nascer(fa ? 'sombra' : 'lobo', e.x + (i - 1) * 4, e.z + 5, { temp: 1, bravo: true }); }
 };
 const pensar = (e, dt) => {
   if (e.morto) {
@@ -649,42 +727,114 @@ const M = [
   { n: 'Águas do batismo', ref: 'Romanos 6:4', dono: joshua, meta: 1, xp: 90, m: 0, aqui: 1, faz: 'Siga a trilha do sul e entre nas águas do lago', ache: () => aguas,
     ini: ['Sua espada pesa na cintura. Ela não precisa pesar.', 'Existe um jardim dentro de cada pessoa, e o seu ainda está fechado. Desça às águas, ao sul.'], fim: ['Você desce às águas e sobe de novo. Algo se abre por dentro: um jardim.', 'A lâmina da sua espada agora mora no coração. Sem peso na viagem, mais feroz na batalha.', 'Entre nele e escolha quais árvores vão florescer.'], da: () => daqui(.5, entrarJardim), img: 'coracao', nome: 'Arma do Coração' },
   { n: 'Lobos devoradores', ref: 'Atos 20:29', dono: armeiro, meta: 8, alvo: 'lobo', xp: 170, m: 60, faz: 'Vença 8 lobos na floresta a oeste', ache: () => perto('lobo') || { x: -100, z: 5 },
-    ini: ['Então o pastor te mandou às águas… Nós, armeiros, nem sempre confiamos nesses poderes.', 'Mas lobos eu entendo. Eles cercaram a floresta a oeste. Mostre o que essa lâmina faz.'], fim: ['Bom trabalho. Um elmo nunca se forja para si mesmo, sempre para o próximo.', 'Este eu fiz para você. É um presente, não um pagamento. Com ele, seus olhos vão se abrir.'], da: () => { S.pecas.elmo = 1; avisar('Elmo da Salvação: visão aberta', 1); }, img: 'elmo' },
+    ini: ['Então o pastor te mandou às águas… Nós, da 3ª escola, a dos Armeiros, nem sempre confiamos nesses poderes.', 'Mas lobos eu entendo. Eles cercaram a floresta a oeste. Mostre o que essa lâmina faz.'], fim: ['Bom trabalho. Um elmo nunca se forja para si mesmo, sempre para o próximo.', 'Este eu fiz para você. É um presente, não um pagamento. Com ele, seus olhos vão se abrir.'], da: () => { S.pecas.elmo = 1; avisar('Elmo da Salvação: visão aberta', 1); }, img: 'elmo' },
   { n: 'Os Ocultos', ref: 'Efésios 5:11', dono: joshua, meta: 7, alvo: 'oculto', xp: 320, m: 80, aqui: 1, faz: 'Vença 7 Ocultos nas ruínas a leste', ache: () => perto('oculto') || { x: 125, z: -15 },
     ini: ['Agora que você enxerga, vá às ruínas do leste. Lá andam os Ocultos, com elmos que os escondem.', 'E há quem ensine mentiras com voz bonita. Não se demore ouvindo.', 'Se faltar força, clame (C). A Ave ouve, e responde como quer.'], fim: ['Uma sombra dourada cobre as ruínas. A Ave de Fogo, que diziam ser só um mito, desce até você.', 'Ela estende uma pena incandescente. Não dá para comprar nem merecer: é dada.'], da: () => { voo = 7; oferecerPena(); }, img: 'asas', nome: 'A Ave de Fogo' },
   { n: "Hell's Gate", ref: 'Mateus 16:18', dono: armeiro, meta: 1, alvo: 'guardiao', xp: 500, m: 200, faz: "Suba ao norte e vença o Guardião de Hell's Gate", ache: () => PORTAO,
-    ini: ['A Ave desceu… de verdade? Então as histórias eram reais.', "Escute: a pedra angular está em Hell's Gate, nas montanhas do norte. Uma lâmina feita nela não quebra jamais.", 'Ninguém voltou de lá. Vá preparado: pão, armadura e o seu jardim cuidado.'], fim: ['A pedra angular! Me dê a espada… Pronto. Esta lâmina não se quebra mais.', 'Mas ouça os sinos. Sião está em festa: coroaram um rei. O nome dele é Larkin.'], da: () => { S.angular = true; S.fim = true; avisar('Lâmina da Pedra Angular: +30% de ataque', 1); daqui(.6, () => falar('Larkin', 'larkin', ['“Não desejo o poder. Só quero trazer paz e cumprir as visões sagradas.”', 'O povo aplaude o Herdeiro de Tudo. No meio da multidão, só Joshua não sorri.', 'Fim do protótipo. O mundo continua aberto para você explorar.'])); }, img: 'armeiro' },
+    ini: ['A Ave desceu… de verdade? Então as histórias eram reais.', "Escute: a pedra angular está em Hell's Gate, nas montanhas do norte. Uma lâmina feita nela não quebra jamais.", 'Ninguém voltou de lá. Vá preparado: pão, armadura e o seu jardim cuidado.'], fim: ['A pedra angular! Me dê a espada… Pronto. Esta lâmina não se quebra mais.', 'Mas ouça os sinos. Sião está em festa. Coroaram alguém enquanto você lutava.'], da: () => { S.angular = true; avisar('Lâmina da Pedra Angular: +30% de ataque', 1); daqui(.6, coroacao); }, img: 'armeiro' },
+  { n: 'Um rei em Sião', ref: '1 João 4:1', dono: padeira, meta: 1, xp: 150, m: 30, aqui: 1, faz: 'Vá até o trono, na praça, e veja o sinal', ache: () => TRONO, cena: f => sinalNaPraca(f),
+    ini: ['Todo mundo largou o que fazia e correu para a praça. Deixei até pão no forno.', 'O Grande Clérigo prometeu um sinal do céu, para provar quem é o rei.', 'Vá ver com os próprios olhos. E olhe bem, porque eu não sei o que pensar.'] },
+  { n: 'Pelos frutos', ref: 'Mateus 7:16', dono: joshua, meta: 3, xp: 180, m: 40, faz: 'Fale com três pessoas que receberam a pena, na praça', ache: () => POVO.find(p => p.i < 3 && !S.ouvidos.includes(p.i)),
+    ini: ['Uma ave desceu na praça, e você chegou perto. Sentiu calor?', 'Um sinal pode impressionar e mesmo assim mentir. Não olhe só para ele. Olhe o que ele faz com as pessoas.', 'O Oleiro, a Tecelã e o Porteiro receberam a pena. Ouça os três, sem pressa.'],
+    fim: ['Árvore boa não dá fruto ruim. Você ouviu os três, então já sabe de que árvore veio aquela pena.', 'Não tenha raiva deles. Estão presos, e disseram a eles que isso é liberdade.', 'Olhe para a praça. Enquanto a gente conversava, os três saíram de cabeça baixa. Ninguém perguntou para onde. Fale com Bezalel.'] },
+  { n: 'Liberdade aos cativos', ref: 'Lucas 4:18', dono: armeiro, meta: 3, xp: 420, m: 120, aqui: 1, faz: () => S.ave ? 'Vença os guardas do acampamento, na trilha do leste, e clame (C) perto dos três presos' : 'Só a Ave quebra as correntes, e você ainda não aceitou a pena. Fale com Joshua', ache: () => S.ave ? CATIVOS.find(c => c.i > 3 && !livre(c)) || ACAMPA : joshua, cena: f => voltaDosTres(f),
+    ini: ['O Oleiro, a Tecelã e o Porteiro sumiram. Na praça dizem que foram descansar numa casa do rei.', 'Não é casa nenhuma. É um acampamento com guardas, na trilha do leste.', 'Guarda eu sei que você vence. Mas corrente dessas nem a minha forja quebra. Perto deles, clame (C). Quem solta é a Ave.'] },
+  { n: 'A ave que não aquece', ref: 'Mateus 24:24', dono: joshua, meta: 1, alvo: 'falsaave', xp: 700, m: 250, aqui: 1, faz: () => cerco ? 'Vença a falsa Ave' : 'Vá até o trono e diga a verdade ao povo', ache: () => cerco ? falsaAve : TRONO, cena: f => cinzas(f),
+    ini: ['Os três voltaram andando, livres. E a praça está cheia de novo, esperando a próxima pena.', 'Alguém precisa dizer a verdade. Não para vencer uma discussão: para que ninguém mais seja levado.', 'Vá. Sua voz pode tremer, não tem problema. Eu vou estar no meio do povo.'] },
 ];
+/* ───────── 8a · Larkin e o Grande Clérigo ───────── */
+const PRACA = { ...noTrono(1.6), zoom: 16 }, DE_PERTO = { ...noTrono(.6), zoom: 12 }, O_CLERIGO = { ...noTrono(1.8, 1.8), zoom: 12 }, O_POVO = { x: -6.6, z: -3.4, zoom: 14 };
+let louvor = 0, sinal = 0, alturaF = 18; // povo de braços erguidos; a falsa ave à vista; a altura dela
+const coroacao = () => { louvor = 1; encenar([
+  ['Praça de Sião', null, 'Há um trono novo na praça, e nele um homem calmo, de coroa. O povo canta o nome dele: Larkin.', PRACA],
+  ['Grande Clérigo', null, 'Povo de Shalém, as visões sagradas falavam deste dia. Vocês esperaram tanto pelo Herdeiro de Tudo. Aqui está ele!', O_CLERIGO],
+  ['Larkin', 'larkin', '“Não desejo o poder. Só quero trazer paz e cumprir as visões sagradas.”', DE_PERTO],
+  ['Praça de Sião', null, 'O povo aplaude. No meio da multidão, só Joshua não sorri.', O_POVO],
+], () => { louvor = 0; avisar('Marta quer falar com você'); }); };
+const darPena = f => S.falsa ? f?.() : escolher('Grande Clérigo', null, 'E você, aprendiz? Estenda a mão. Sem água, sem jardim, sem espera. Ela faz o que você mandar.', [
+  ['Recusar', () => { avisar('O Clérigo sorri, com toda a calma: “Não há pressa.”'); f?.(); }, 1], ['Aceitar a pena', () => { S.falsa = true; atitude(3); avisar('Você aceitou a pena escura (' + escuraT() + ')', 1); salvar(); f?.(); }]]);
+const sinalNaPraca = f => { louvor = 1; encenar([
+  ['Grande Clérigo', null, 'Vocês pediram um sinal, e o céu tem pressa em responder. Olhem para cima!', O_CLERIGO],
+  ['Praça de Sião', null, 'Uma ave desce sobre o trono, dourada, enorme. Alguém grita: “É a Ave de Fogo! Ela voltou!”', { ...noTrono(-2.5), zoom: 25 }, () => { sinal = 1; alturaF = 18; coluna(TRONO.x, TRONO.z, 3, '#c79aff', 2); acorde(233, 277, 349); }],
+  ['Larkin', 'trono', '“Vejam a quem ela serve. Podem descansar. A espera de vocês acabou.”', DE_PERTO],
+  ['Grande Clérigo', null, 'O rei não guarda nada para si. Hoje, cada um de vocês recebe uma pena!', O_CLERIGO],
+  ['Praça de Sião', null, 'O povo estende as mãos, e as penas caem como chuva. A ave brilha muito. Mas você está perto dela e sente frio.', O_POVO, () => { for (let i = 0; i < 40; i++) brilha(-7 + (random() - .5) * 9, 5 + random() * 5, -3 + (random() - .5) * 9, i % 2 ? '#8a4ac0' : '#5a2a7a', .55, 1.6 + random(), 0, -1.5, 0, .4); }],
+], () => { louvor = 0; darPena(f); }); };
+const voltaDosTres = f => { const a = { x: ACAMPA.x, z: ACAMPA.z + 1, zoom: 14 }; encenar([
+  ['Oleiro', null, 'Minhas mãos pararam… Pararam! Eu tinha esquecido como é ficar quieto.', a],
+  ['Tecelã', null, 'Estou chorando de saudade da minha mãe. Graças a Deus, estou chorando.'],
+  ['Porteiro', null, 'Quando a Ave passou, eu senti calor. A da praça nunca aqueceu ninguém. Vamos para casa contar isso.'],
+], f); };
+const VERDADE = { haru: 'A Ave verdadeira dá de presente. Esta cobra cada vez que vocês usam, e cobra de vocês mesmos!', tariq: 'Eu cresci em feira. Quando ninguém mostra o preço, é porque o preço é você!', elia: 'Eu olhei bem para essa ave. Não tem ninguém lá dentro. Só tem fome!' };
+const desafio = () => { const lutar = () => { cerco = true; arrumar(); ligar(falsaAve, 1); falsaAve.bravo = true; falsaAve.g.cores(1); bip(120, 1, 'sawtooth', .07, 400); anel(falsaAve.x, falsaAve.z, 1, 12, '#b05adf', .9); tremor = .5; avisar('O povo corre. A falsa ave desce sobre você!', 1); };
+  if (S.tentou) return encenar([['Grande Clérigo', null, 'De novo, aprendiz? Quanta aflição. A ave vai acalmar você.', O_CLERIGO]], lutar); S.tentou = 1;
+  encenar([
+    [TRIO[S.quem].n, null, VERDADE[S.quem], O_POVO],
+    ['Grande Clérigo', null, 'Coitado, está com medo do que não entende. Não fiquem bravos com um aprendiz. A ave vai acalmar o coração dele.'.replace('Coitado', eh('elia') ? 'Coitada' : 'Coitado').replace('um aprendiz', eh('elia') ? 'uma aprendiz' : 'um aprendiz').replace('dele', eh('elia') ? 'dela' : 'dele'), O_CLERIGO],
+    ['Praça de Sião', null, 'O brilho dourado se apaga, e o que fica é roxo e frio. A ave abre as asas.', { ...noTrono(-2.5), zoom: 25 }, () => { falsaAve.g.cores(1); coluna(TRONO.x, TRONO.z, 2.4, '#8a4ac0', 1.6); acorde(155, 147, 110); }],
+  ], lutar); };
+const cinzas = f => { cerco = false; sinal = 0; arrumar(); encenar([
+  ['Praça de Sião', null, 'A ave se desfaz no ar. Não cai uma pena sequer. Cai cinza.', { ...noTrono(3), zoom: 19 }, () => { const p = falsaAve; for (let i = 0; i < 60; i++) brilha(p.x + (random() - .5) * 8, 3 + random() * 5, p.z + (random() - .5) * 8, i % 2 ? '#6a6472' : '#8a7a94', .5, 1.8 + random(), 0, -1, 0, .5); }],
+  ['Praça de Sião', null, 'Bem alto, outra ave passa em silêncio. Desta vez, o calor chega até o chão.', { x: h.x, z: h.z, zoom: 24 }, () => { voo = 7; coluna(h.x, h.z, 2.4, '#ffb04a', 1.6); acorde(262, 392, 523, 784); }],
+  ['Grande Clérigo', null, 'Não tenham medo! Uma ave inimiga se disfarçou entre nós, e o rei a expulsou. Agradeçam ao rei!', O_CLERIGO],
+  ['Larkin', 'larkin', '“Eu prometi paz, e aqui está ela. Não culpem ninguém. Apenas confiem em mim.”', DE_PERTO],
+  ['Praça de Sião', null, 'Metade da praça aplaude. A outra metade olha para as próprias mãos, em silêncio.', O_POVO],
+  ['Joshua', 'joshua', 'Quem quis ver, viu. Agora cuide de quem acordou. Ainda não é o fim.', joshua],
+  ['Arma do Coração', null, 'Fim deste capítulo. Larkin continua no trono, e o mundo continua aberto para você explorar.', PRACA],
+], () => { f(); S.fim = true; salvar(); }); };
+/* liga e desliga gente, obstáculos e inimigos conforme o ponto da história */
+const arrumar = () => {
+  const rei = S.q >= 5; if (S.q !== 5) sinal = S.q > 5 && S.q < 9 ? 1 : 0; trono.visible = LARKIN.g.visible = CLERIGO.g.visible = rei; barrar(tronoOb, rei); barrar(MENSAGEIRO.ob, temMensageiro()); barraca.visible = S.q >= 7;
+  for (const p of POVO) { p.on = rei && !cerco && (p.i > 2 || S.q < 7); barrar(p.ob, p.on); p.g.am.visible = S.q >= 6 && p.i < 3; p.g.pn.visible = S.q >= 6 && (S.q < 9 || p.i === 4); }
+  for (const c of CATIVOS) barrar(c.ob, ativo(c) && !livre(c)); for (const e of ins) if (e.fase) ligar(e, e === falsaAve ? cerco && S.qe === 1 : S.q === e.fase && S.qe === 1);
+};
+const passoHistoria = () => {
+  if (h.fora || S.qe !== 1) return; const d = dist(h, TRONO);
+  if (S.q === 5 && d < 8 && !h.morto) { h.ordem = null; segura = false; progresso('sinal'); }
+  if (S.q === 7) { const n = CATIVOS.filter(c => c.i > 3 && livre(c)).length; S.qn = n; if (n > 2) { S.qn = 2; progresso('livre'); } }
+  if (S.q === 8) { if (!cerco && d < 7.5 && !h.morto) { h.ordem = null; segura = false; desafio(); } else if (cerco && (h.morto > 0 || d > 46)) { cerco = false; arrumar(); avisar('A falsa ave voltou para o trono. Volte à praça quando quiser.'); } }
+};
+const animarPraca = (dt, t) => {
+  const v = S.q >= 5 && !h.fora && dist(h, TRONO) < 60; trono.visible = LARKIN.g.visible = CLERIGO.g.visible = v; barraca.visible = S.q >= 7 && !h.fora;
+  for (const p of POVO) { p.g.visible = v && p.on; if (!p.g.visible) continue; const a = louvor ? 1 : 0; p.fe = lerp(p.fe || 0, a, min(1, dt * 6)); p.g.position.y = chao(p.x, p.z) + abs(sin(t * 6 + p.i * 1.3)) * .22 * p.fe; p.g.bE.rotation.x = p.g.bD.rotation.x = -2.6 * p.fe + sin(t * 6 + p.i) * .2 * p.fe; }
+  if (v) { LARKIN.g.corpo.position.y = sin(t * 1.6) * .012; CLERIGO.g.bD.rotation.x = louvor ? -2.2 + sin(t * 2) * .15 : -.4; }
+  const f = falsaAve, g = f.g, voando = cerco && !f.morto, poleiro = sinal && !cerco && v; if (poleiro) { if (!olhar) g.cores(0); alturaF = lerp(alturaF, 4.9, min(1, dt * 1.6)); g.visible = true; g.scale.y = 1.25; g.position.set(TRONO.x - sin(TRONO.dir) * 1.4, chao(TRONO.x, TRONO.z) + alturaF + sin(t * 1.4) * .15, TRONO.z - cos(TRONO.dir) * 1.4); g.rotation.set(0, TRONO.dir, 0); } else if (!cerco && !(f.queda > 0)) g.visible = false;
+  if (voando) { g.visible = true; g.position.y = chao(f.x, f.z) + 2.6 + sin(t * 3) * .3 - (f.golpe > 0 ? sin(f.golpe * PI) * 1.1 : 0); g.rotation.x = f.golpe > 0 ? sin(f.golpe * PI) * .5 : 0; if (!pausado && random() < dt * 20) brilha(f.x + (random() - .5) * 3, g.position.y + .5, f.z + (random() - .5) * 3, '#a050e0', .45, .9, 0, -.5, 0, 1); }
+  if (g.visible) { const a = sin(t * (voando ? 7 : 3.2)) * (voando ? .6 : .28) + .1; g.a.rotation.set(0, .15, a); g.b.rotation.set(0, -.15, -a); g.cauda.forEach((c, i) => c.rotation.x = sin(t * 3 + i * .9) * .16); }
+};
 const oferecerPena = () => escolher('A Ave de Fogo', 'ave', 'O poder não vem de você, e excede o seu corpo: quando passa, ficam as marcas. Ela não obriga ninguém. Você recebe a pena?', [
   ['Receber a pena', () => { S.ave = true; receberPena(); avisar('Ela vem quando quer, e ouve quem clama (C)', 1); salvar(); }, 1], ['Agora não', () => { avisar('A Ave não vai embora. Fale com Joshua quando quiser.'); salvar(); }]]);
 const perto = t => ins.filter(e => e.tipo === t && !e.morto).sort((a, b) => dist(a, h) - dist(b, h))[0];
 let voo = 0;
 const missao = () => M[S.q];
-const concluir = () => { const m = missao(); S.moedas += m.m; S.q++; S.qe = 0; S.qn = 0; m.da?.(); vestir(); ganharXp(m.xp); if (m.m) avisar(`Missão concluída: +${m.m} moedas`); salvar(); };
+const concluir = () => { const m = missao(); S.moedas += m.m; S.q++; S.qe = 0; S.qn = 0; m.da?.(); vestir(); arrumar(); ganharXp(m.xp); if (m.m) avisar(`Missão concluída: +${m.m} moedas`); salvar(); };
 const progresso = (tipo, e) => {
   const m = missao(); if (!m || S.qe !== 1) return;
-  if (tipo === 'matar' && m.alvo !== e.tipo) return; S.qn++; if (S.qn >= m.meta) { S.qe = 2; acorde(523, 659, 784); if (m.aqui) { if (S.q === 1) { S.jardim = true; coluna(h.x, h.z, 3, '#bfe4ff', 2.5); anel(h.x, h.z, 1, 12, '#fff', 1.4); solta(h.x, h.y + .5, h.z, '#e8f8ff', 50, 6, 10); } if (S.q === 3) voo = 7; daqui(1.4, () => falar(m.nome, m.img, m.fim, concluir)); } else avisar(`Volte e fale com ${m.dono.nome}`); } salvar();
+  if (tipo === 'matar' && m.alvo !== e.tipo) return; S.qn++; if (S.qn >= m.meta) { S.qe = 2; acorde(523, 659, 784); if (m.aqui) { if (S.q === 1) { S.jardim = true; coluna(h.x, h.z, 3, '#bfe4ff', 2.5); anel(h.x, h.z, 1, 12, '#fff', 1.4); solta(h.x, h.y + .5, h.z, '#e8f8ff', 50, 6, 10); } if (S.q === 3) voo = 7; daqui(m.cena ? [.1, 0, 1.3, 2.2][S.q - 5] : 1.4, () => m.cena ? m.cena(concluir) : falar(m.nome, m.img, m.fim, concluir)); } else avisar(`Volte e fale com ${m.dono.nome}`); } salvar();
 };
 const conversar = n => {
   const m = missao(), rosto = { joshua: 'joshua', armeiro: 'armeiro', padeira: null }[n.id];
   n.g.rotation.y = atan2(h.x - n.x, h.z - n.z); h.dir = atan2(n.x - h.x, n.z - h.z);
-  if (m && m.dono === n && S.qe === 0) return falar(n.nome, rosto, m.ini, () => { S.qe = 1; avisar(`Nova missão: ${m.n}`, 1); salvar(); });
+  if (m && m.dono === n && S.qe === 0) return falar(n.nome, rosto, m.ini, () => { S.qe = 1; arrumar(); avisar(`Nova missão: ${m.n}`, 1); salvar(); });
   if (m && m.dono === n && S.qe === 2 && !m.aqui) return falar(n.nome, m.img === 'elmo' ? 'elmo' : rosto, m.fim, concluir);
   if (n.id === 'joshua' && S.q > 3 && !S.ave) return falar(n.nome, rosto, ['Você disse “agora não”, e ela respeitou. A pena continua estendida.'], () => { voo = 7; oferecerPena(); });
-  if (n.id === 'colega') return falar(n.nome, null, FALAS_C[n.k][S.q < 2 ? 0 : S.q < 4 ? 1 : 2].map(f => f.call ? f(S.quem) : f));
-  if (FALAS[n.id]) return falar(n.nome, null, FALAS[n.id]);
-  if (n.id === 'cativo') return falar('Cativo', null, S.livres.includes(n.i) ? ['Respiro de novo! Aquela pena prometia tudo e só apertava.'] : ['Me deram esta pena de graça. No começo foi tão bom… agora não consigo soltar.', S.ave ? 'Você conhece a Ave? Clame por mim (C). Só ela quebra estas correntes.' : 'Dizem que só a pena da Ave verdadeira quebra estas correntes.']);
+  if (n.id === 'colega') return falar(n.nome, null, FALAS_C[n.k][S.q < 2 ? 0 : S.q < 4 ? 1 : S.q < 5 ? 2 : 3].map(f => f.call ? f(S.quem) : f));
+  if (FALAS[n.id]) return falar(n.nome, null, (S.q >= 5 ? FALAS_R : FALAS)[n.id]);
+  if (n.id === 'larkin') return falar(n.nome, 'trono', S.q < 6 ? ['“Aproxime-se sem medo. Não vim para mandar. Vim para servir.”'] : S.q < 9 ? ['“Você ainda não quis a pena? Não faz mal. Eu sei esperar.”', 'A voz dele é mansa. Mesmo assim, você percebe que deu um passo para trás.'] : ['“Ouvi dizer que você duvida de mim. Eu não guardo mágoa.”', 'Ele sorri, e a praça inteira sorri com ele.']);
+  if (n.id === 'clerigo') return S.q < 6 ? falar(n.nome, null, ['Sirvo às visões sagradas há quarenta anos. Logo todos vão ver o sinal.']) : S.falsa ? falar(n.nome, null, ['Está vendo como é simples? Use sem medo. Quanto mais, melhor.']) : S.q < 9 ? darPena() : falar(n.nome, null, ['Que dia difícil para a cidade, não é? Mas o rei cuida de nós. Até de você.']);
+  if (n.id === 'povo') return falar(n.nome, null, S.q < 6 ? ['Um rei, enfim! Faz tanto tempo que a gente espera.'] : S.q > 8 && n.i !== 4 ? ['Joguei a minha pena fora hoje. Minha mão ainda procura por ela.'] : FALAS_P[n.i], () => { if (S.q === 6 && S.qe === 1 && n.i < 3 && !S.ouvidos.includes(n.i)) { S.ouvidos.push(n.i); progresso('ouvir'); } });
+  if (n.id === 'cativo') return falar(n.nome, null, livre(n) ? n.indo ? ['Estou livre! Vou para casa, em Sião. Me acompanhe, se quiser.'] : FALAS_L[n.i] : ['Me deram esta pena de graça. No começo foi tão bom… agora não consigo soltar.', S.ave ? 'Você conhece a Ave? Clame por mim (C). Só ela quebra estas correntes.' : 'Dizem que só a pena da Ave verdadeira quebra estas correntes.']);
   if (n.id === 'mensageiro') return S.falsa ? falar(n.nome, null, ['Está gostando? Esta obedece você: use quando quiser. Quanto mais, melhor.']) : escolher(n.nome, null, 'Para que esperar uma árvore crescer? Tome esta pena. Sem batismo, sem jardim, e ela obedece você. É um presente de gente importante.', [
     ['Recusar', () => { avisar('O mensageiro sorri e guarda a pena escura.'); }, 1], ['Aceitar a pena', () => { S.falsa = true; atitude(3); avisar('Você aceitou a pena escura (' + escuraT() + ')', 1); salvar(); }]]);
   if (n.id === 'armeiro') return abrir('armadura');
   if (n.id === 'padeira') return abrir('padaria');
-  falar(n.nome, rosto, [S.fim ? 'Eles procuram um herdeiro no trono. Continue caminhando comigo.' : S.jardim ? 'Uma árvore não cresce num dia. Cuide do seu jardim um pouco por vez.' : 'Estou por perto. Sempre estou.']);
+  falar(n.nome, rosto, [S.q > 8 ? 'Ainda não é o fim. Quem acordou hoje vai precisar de pão e de paciência.' : S.q > 4 ? 'Eles procuram um herdeiro no trono. Continue caminhando comigo.' : S.jardim ? 'Uma árvore não cresce num dia. Cuide do seu jardim um pouco por vez.' : 'Estou por perto. Sempre estou.']);
 };
 const abrirBau = b => {
   if (S.baus.includes(b.i)) return; S.baus.push(b.i); solta(b.x, chao(b.x, b.z) + 1, b.z, '#ffd23f', 24, 5, 7); acorde(523, 659, 880); b.g.visible = false;
   if (b.p) { S.pecas[b.p] = 1; vestir(); avisar(`${PECAS[b.p].n} (${PECAS[b.p].de}): ${PECAS[b.p].d(1)}`, 1); } else { const m = 40 + floor(random() * 40); S.moedas += m; S.pao += 2; avisar(`Baú: ${m} moedas e 2 pães`); } salvar();
 };
-const chamar = o => { if (S.q === 0 && S.qe === 0) return avisar('A ovelha está assustada. Fale com o pastor, em Sião.'); if (!S.ov[o.i] && !o.segue) { o.segue = true; bip(500, .25, 'square', .03, 420); avisar('A ovelha está te seguindo'); } };
+const chamar = o => { if (S.q === 0 && S.qe === 0) return avisar('A ovelha está assustada. Fale com Joshua, em Sião.'); if (!S.ov[o.i] && !o.segue) { o.segue = true; bip(500, .25, 'square', .03, 420); avisar('A ovelha está te seguindo'); } };
 const moverOvelhas = (dt, t) => OVELHAS.forEach(o => {
   let v = 0, a; if (S.ov[o.i] && !o.casa) { o.casa = true; o.x = 24 + cos(o.i * 2.1) * 2.5; o.z = -4 + sin(o.i * 2.1) * 2.5; }
   if (o.segue) { const d = dist(o, h); if (d > 40) { o.x = h.x - 2; o.z = h.z; } if (d > 2.5 + o.i * .8) { v = min(9, d * 1.6); a = atan2(h.x - o.x, h.z - o.z); } if (hypot(o.x, o.z) < 24) { o.segue = false; S.ov[o.i] = 1; solta(o.x, chao(o.x, o.z) + 1, o.z, '#fff', 12); bip(520, .3, 'square', .03, 600); if (S.q === 0) { progresso('ovelha'); if (S.qe === 1) avisar(`Ovelha em casa: ${S.qn} de 3`); } } }
@@ -800,14 +950,14 @@ const mapaJardim = c => {
 let guardando = 0;
 const salvar = () => { S.x = (h.fora || h).x; S.z = (h.fora || h).z; try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) { /* navegador sem armazenamento */ } };
 const carregar = () => { try { const s = JSON.parse(localStorage.getItem(CHAVE)); return s && s.nv ? s : null; } catch (e) { return null; } };
-const preparar = s => { S = { ...novo(), ...s }; if (s.pena) S.ave = true; delete S.pena; if (!S.quem) S.quem = Object.keys(TRIO).find(k => s.nv && TRIO[k].estilo === S.estilo) || 'haru'; zerar(); S.vida = min(S.vida, vidaMax()) || vidaMax(); S.en = min(S.en, enMax()); BAUS.forEach(b => b.g.visible = !S.baus.includes(b.i)); OVELHAS.forEach(o => { o.casa = o.segue = false; o.x = o.ox; o.z = o.oz; }); ins.forEach(e => { if (e.temp) { e.morto = 1e9; e.queda = 0; } else { e.x = e.cx; e.z = e.cz; e.vida = e.max; e.bravo = false; if (e.morto) e.morto = .01; } }); vestir(); espada.visible = !S.jardim; replantar(); if (S.q === 1 && S.qe === 2 || S.q === 3 && S.qe === 2) { S.qe = 1; S.qn = missao().meta - 1; } };
+const preparar = s => { S = { ...novo(), ...s }; if (s.pena) S.ave = true; delete S.pena; if (!S.quem) S.quem = Object.keys(TRIO).find(k => s.nv && TRIO[k].estilo === S.estilo) || 'haru'; zerar(); S.vida = min(S.vida, vidaMax()) || vidaMax(); S.en = min(S.en, enMax()); BAUS.forEach(b => b.g.visible = !S.baus.includes(b.i)); OVELHAS.forEach(o => { o.casa = o.segue = false; o.x = o.ox; o.z = o.oz; }); ins.forEach(e => { if (e.temp) { e.morto = 1e9; e.queda = 0; } else { e.x = e.cx; e.z = e.cz; e.vida = e.max; e.bravo = false; if (e.morto) e.morto = e.fase ? 1e9 : .01; } }); vestir(); espada.visible = !S.jardim; replantar(); S.fim = S.q >= M.length; if (missao()?.aqui && S.qe === 2) { S.qe = 1; S.qn = missao().meta - 1; } cerco = false; olhar = null; document.body.classList.remove('cena'); arrumarCativos(); arrumar(); };
 
 /* ───────── 9 · controles ───────── */
 const V = new T.Vector3(), raio = new T.Raycaster(), P2 = new T.Vector2(); let LW = 1, LH = 1;
 const naTela = (x, y, z) => { V.set(x, y, z).project(camera); return { x: (V.x + 1) / 2 * LW, y: (1 - V.y) / 2 * LH, ok: V.z < 1 }; };
 const noChao = (px, py) => { raio.setFromCamera(P2.set(px / LW * 2 - 1, 1 - py / LH * 2), camera); const o = raio.ray.origin, d = raio.ray.direction; let a = 0; for (let t = 4; t < 150; t += .8) { if (o.y + d.y * t < chao(o.x + d.x * t, o.z + d.z * t)) { let b = t; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; o.y + d.y * m < chao(o.x + d.x * m, o.z + d.z * m) ? b = m : a = m; } return { x: o.x + d.x * b, z: o.z + d.z * b }; } a = t; } return null; };
-const temMensageiro = () => S.q >= 3 && !S.ave;
-const coisas = () => h.fora ? NO_JARDIM : [...NPCS, ...COLEGAS.filter(c => c.k !== S.quem), ...(temMensageiro() ? [MENSAGEIRO] : []), ...(S.q >= 3 ? CATIVOS : []), ...BAUS.filter(b => !S.baus.includes(b.i)), ...OVELHAS.filter(o => !S.ov[o.i] && !o.segue)];
+const temMensageiro = () => S.q >= 3 && S.q < 5 && !S.ave, realeza = () => S.q >= 5 && !cerco ? [LARKIN, CLERIGO, ...POVO.filter(p => p.on)] : [];
+const coisas = () => h.fora ? NO_JARDIM : [...NPCS, ...COLEGAS.filter(c => c.k !== S.quem), ...(temMensageiro() ? [MENSAGEIRO] : []), ...CATIVOS.filter(ativo), ...realeza(), ...BAUS.filter(b => !S.baus.includes(b.i)), ...OVELHAS.filter(o => !S.ov[o.i] && !o.segue)];
 const sobre = (px, py) => { let melhor = null, md = 1; const ve = (o, t, r) => { if (dist(o, h) > 45) return; const p = naTela(o.x, chao(o.x, o.z) + (o.alt || 2) * .45, o.z), d = hypot(p.x - px, p.y - py) / r; if (d < md) { md = d; melhor = { t, o }; } }; const z = 24 / zoom; for (const e of ins) if (!e.morto && visivel(e)) ve(e, 'atacar', (26 + e.r * 22) * z); for (const c of coisas()) ve(c, 'usar', 40 * z); return melhor; };
 let zoom = 24, zoomA = 24, segura = false, jogando = false, pausado = false, tNova = 0, foco = null;
 const ordenar = primeiro => {
@@ -845,11 +995,17 @@ addEventListener('keydown', e => {
 
 /* ───────── 10 · painéis ───────── */
 let aberto = null, ultimaAba = 'armadura'; const ABAS = [['armadura', 'Armadura'], ['versos', 'Versículos'], ['dom', 'Dom'], ['jardim', 'Jardim'], ['mapa', 'Mapa'], ['pausa', 'Opções']]; const painel = $('#painel');
-const mostrar = (id, html) => { aberto = id; pausado = true; soltarTudo(); const aba = ABAS.some(a => a[0] === id); if (aba) ultimaAba = id; painel.innerHTML = (aba ? `<nav class="abas"><kbd>Q</kbd>${ABAS.map(([k, n]) => `<button data-f="aba" data-k="${k}" ${k === id ? 'class="on" aria-current="page"' : ''}>${n}</button>`).join('')}<kbd>E</kbd></nav>` : '') + html; $('#veu').hidden = false; $('#veu').classList.toggle('lado', id === 'arvore' || id === 'escolha'); (painel.querySelector('[autofocus]') || painel).focus(); };
+const mostrar = (id, html) => { $('#veu').classList.remove('cena'); aberto = id; pausado = true; soltarTudo(); const aba = ABAS.some(a => a[0] === id); if (aba) ultimaAba = id; painel.innerHTML = (aba ? `<nav class="abas"><kbd>Q</kbd>${ABAS.map(([k, n]) => `<button data-f="aba" data-k="${k}" ${k === id ? 'class="on" aria-current="page"' : ''}>${n}</button>`).join('')}<kbd>E</kbd></nav>` : '') + html; $('#veu').hidden = false; $('#veu').classList.toggle('lado', id === 'arvore' || id === 'escolha'); (painel.querySelector('[autofocus]') || painel).focus(); };
 const fechar = () => { aberto = null; pausado = false; $('#veu').hidden = true; tela.focus(); };
 const topo = (t, p) => `<div class="topo"><div><h2>${t}</h2><p>${p}</p></div><button data-f="fechar">Fechar</button></div>`;
-const falar = (nome, img, linhas, fim) => { let i = 0; const passo = () => { mostrar('fala', `<div class="fala${img ? '' : ' so'}">${img ? `<img src="img/${img}.jpg" alt="${nome}, desenho a lápis">` : ''}<div><h2>${nome}</h2><p>${linhas[i]}</p><button class="forte" autofocus>${i < linhas.length - 1 ? 'Continuar' : 'Certo'}</button></div></div>`); painel.querySelector('button').onclick = () => { bip(440, .05); if (++i < linhas.length) passo(); else { fechar(); fim?.(); } }; }; passo(); };
-const escolher = (nome, img, texto, op) => { mostrar('fala', `<div class="fala${img ? '' : ' so'}">${img ? `<img src="img/${img}.jpg" alt="${nome}, desenho a lápis">` : ''}<div><h2>${nome}</h2><p>${texto}</p><div class="linha">${op.map(([t, , f], i) => `<button data-o="${i}" ${f ? 'class="forte" autofocus' : ''}>${t}</button>`).join('')}</div></div></div>`); painel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { fechar(); op[b.dataset.o][1](); }); };
+/* os desenhos são baixados logo no começo: antes, cada um só era pedido quando a fala abria e podia chegar tarde */
+const DESENHOS = ['armeiro', 'asas', 'ave', 'coracao', 'elmo', 'espadas', 'joshua', 'larkin', 'trono'].map(n => { const i = new Image(); i.src = `img/${n}.jpg`; return i; });
+const retrato = (nome, img) => `<img src="img/${img}.jpg" alt="${nome}, desenho a lápis" onerror="this.parentNode.classList.add('so');this.remove()">`;
+const falar = (nome, img, linhas, fim) => { let i = 0; const passo = () => { mostrar('fala', `<div class="fala${img ? '' : ' so'}">${img ? retrato(nome, img) : ''}<div><h2>${nome}</h2><p>${linhas[i]}</p><button class="forte" autofocus>${i < linhas.length - 1 ? 'Continuar' : 'Certo'}</button></div></div>`); painel.querySelector('button').onclick = () => { bip(440, .05); if (++i < linhas.length) passo(); else { fechar(); fim?.(); } }; }; passo(); };
+/* cena com várias pessoas: a câmera vai até quem fala e a caixa fica embaixo. Cada passo: nome, desenho, texto, para onde olhar, o que acontece */
+let olhar = null;
+const encenar = (l, fim) => { let i = 0; document.body.classList.add('cena'); const passo = () => { const [nome, img, texto, o, f] = l[i]; if (o) olhar = o; f?.(); mostrar('fala', `<div class="fala${img ? '' : ' so'}">${img ? retrato(nome, img) : ''}<div><h2>${nome}</h2><p>${texto}</p><button class="forte" autofocus>${i < l.length - 1 ? 'Continuar' : 'Certo'}</button></div></div>`); $('#veu').classList.add('cena'); painel.querySelector('button').onclick = () => { bip(440, .05); if (++i < l.length) passo(); else { fechar(); olhar = null; document.body.classList.remove('cena'); fim?.(); } }; }; passo(); };
+const escolher = (nome, img, texto, op) => { mostrar('fala', `<div class="fala${img ? '' : ' so'}">${img ? retrato(nome, img) : ''}<div><h2>${nome}</h2><p>${texto}</p><div class="linha">${op.map(([t, , f], i) => `<button data-o="${i}" ${f ? 'class="forte" autofocus' : ''}>${t}</button>`).join('')}</div></div></div>`); painel.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { fechar(); op[b.dataset.o][1](); }); };
 /* árvore desenhada conforme o nível: cresce e dá frutos */
 const arvoreSvg = (c, n) => { const s = .35 + n * .13; let f = ''; for (let i = 0; i < n * 2; i++) f += `<circle cx="${37 + cos(i * 2.4) * (8 + i * 1.6)}" cy="${34 + sin(i * 2.4) * (6 + i * 1.2)}" r="3.6" fill="${c}" stroke="#1d1b20"/>`; return `<svg viewBox="0 0 74 92" aria-hidden="true"><path d="M8 88q29-6 58 0" fill="none" stroke="#1d1b20" stroke-width="2"/><g transform="translate(37 88) scale(${n ? s + .1 : .3}) translate(-37 -88)"><path d="M33 88q3-22-1-36M42 88q-3-20 3-38" fill="none" stroke="#5d4331" stroke-width="5"/>${n ? `<path d="M37 8c18-4 32 10 28 26 6 14-8 24-22 20-12 6-34 2-34-16C6 22 18 8 37 8z" fill="#9cc06a" stroke="#1d1b20" stroke-width="2.4"/>${f}` : '<path d="M34 54q-8-8-12-16M44 52q8-8 9-16" fill="none" stroke="#5d4331" stroke-width="4"/>'}</g></svg>`; };
 const telas = {
@@ -912,7 +1068,7 @@ const metaMissao = () => { const m = missao(); return h.fora || !m || (m.aqui &&
 const desenharMapa = (c, tudo) => {
   const g = c.getContext('2d'), w = c.width, e = tudo ? w / 480 : 1.35, eu = h.fora || h, cx0 = tudo ? 0 : h.x, cz0 = tudo ? 0 : h.z, X = x => (x - cx0) * e + w / 2, Z = z => (z - cz0) * e + w / 2; g.fillStyle = '#5c4e54'; g.fillRect(0, 0, w, w); g.drawImage(fundoMapa, X(-LADO), Z(-LADO), 480 * e, 480 * e);
   const pt = (o, c2, r) => { g.fillStyle = c2; g.beginPath(); g.arc(X(o.x), Z(o.z), r, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1d1b20'; g.stroke(); };
-  if (!tudo) for (const i of ins) if (!i.morto && visivel(i) && dist(i, h) < 60) pt(i, '#3d2c4e', i.chefe ? 6 : 3); for (const n of [...NPCS, ...COLEGAS]) if (n.k !== S.quem) pt(n, '#3f66c4', tudo ? 5 : 4); if (S.ave) for (const c of CATIVOS) if (!S.livres.includes(c.i)) pt(c, '#a77fd0', tudo ? 5 : 4); for (const o of OVELHAS) if (!S.ov[o.i]) pt(o, '#fff', tudo ? 5 : 4);
+  if (!tudo) for (const i of ins) if (!i.morto && visivel(i) && dist(i, h) < 60) pt(i, '#3d2c4e', i.chefe ? 6 : 3); for (const n of [...NPCS, ...COLEGAS, ...realeza(), ...CATIVOS.filter(livre)]) if (n.k !== S.quem || !n.k) pt(n, n === LARKIN ? '#e0b43c' : '#3f66c4', tudo ? 5 : 4); if (S.ave) for (const c of presos()) pt(c, '#a77fd0', tudo ? 5 : 4); for (const o of OVELHAS) if (!S.ov[o.i]) pt(o, '#fff', tudo ? 5 : 4);
   const m = metaMissao(); if (m) { let x = X(m.x), z = Z(m.z); if (!tudo) { const dx = x - w / 2, dz = z - w / 2, d = hypot(dx, dz), R = w / 2 - 13; if (d > R) { x = w / 2 + dx / d * R; z = w / 2 + dz / d * R; } } g.save(); g.translate(x, z); g.rotate(PI / 4); g.fillStyle = '#ee7f22'; g.fillRect(-6, -6, 12, 12); g.strokeRect(-6, -6, 12, 12); g.restore(); }
   if (tudo) { g.font = '24px "Patrick Hand SC",cursive'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#f4efe4'; g.fillStyle = '#1d1b20'; for (const [t, x, z] of [['Sião', 0, -26], ['Floresta dos Lobos', -135, -70], ['Ruínas Ocultas', 145, -84], ["Hell's Gate", 10, -204], ['Águas do batismo', 44, 190], ['Campos de Shalém', -60, 110]]) { g.strokeText(t, X(x), Z(z)); g.fillText(t, X(x), Z(z)); } }
   g.save(); g.translate(X(eu.x), Z(eu.z)); g.rotate(-eu.dir); g.fillStyle = '#d63f4c'; g.beginPath(); g.moveTo(0, 9); g.lineTo(6, -6); g.lineTo(-6, -6); g.closePath(); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); g.restore();
@@ -926,8 +1082,8 @@ const atualizarHud = () => {
     if (o.k !== ch) { o.k = ch; const v = VERSOS[S.verso]; o.i.innerHTML = svg(k || 'nada', i < 3 ? k ? F[k].c + '99' : 'none' : ['#ffe0a6', '#e9c08a', v ? v.cor + '99' : 'none', '#a77fd0'][i - 3]); o.b.classList.toggle('vazio', !tem); o.b.title = i < 3 ? k ? `${F[k].n}: ${F[k].p}` : 'Vazio: plante no jardim' : ['Clamar por ajuda: a Ave responde como quer', 'Pão: recupera vida', v ? `${v.ref}: ${v.n.toLowerCase()} (${versoT().replace(/^[ao] /, '')})` : 'Decore um versículo (V)', 'Pena escura'][i - 3]; o.b.setAttribute('aria-label', o.b.title); }
     por(o.u, i === 4 ? S.pao : i === 5 && S.verso ? nivelVerso(S.verso) : i < 3 && k ? S.rank[k] : ''); const cd = h.cd[k] || 0; o.s.hidden = cd <= 0; if (cd > 0) { por(o.s, Math.ceil(cd)); o.s.style.setProperty('--g', cd / (h.max?.[k] || 1) * 360 + 'deg'); } o.b.classList.toggle('sem', i < 3 && !!k && S.en < custo(k)); });
   por($('#menus sup'), S.jardim && S.pontos ? S.pontos : ''); por($('#lugar'), h.fora ? `Seu jardim · água ${S.agua} de 3` : `${lugar()} · ${S.moedas} moedas`);
-  por($('#menus [data-abre=jardim] b'), h.fora ? 'Sair' : 'Jardim'); const m = missao(); por($('#missao h2'), h.fora ? 'Seu jardim' : m ? m.n : 'Mundo aberto'); por($('#missao p'), h.fora ? S.pontos ? `Você tem ${S.pontos} ${S.pontos > 1 ? 'cuidados' : 'cuidado'}. Chegue numa árvore boa e aperte F.` : 'Chegue numa árvore e aperte F para regar ou podar. J volta ao Reino.' : !m ? S.ave && S.livres.length < CATIVOS.length ? `Há gente presa pelas penas falsas. Chegue perto e clame (C) por ela (${S.livres.length} de ${CATIVOS.length}).` : 'Explore, forje a armadura e cuide do jardim.' : S.qe === 0 ? `Fale com ${m.dono.nome}, em Sião` : S.qe === 2 && !m.aqui ? `Volte e fale com ${m.dono.nome}` : `${m.faz}${m.meta > 1 ? ` (${S.qn} de ${m.meta})` : ''}. ${m.ref}`);
-  const ch = chefe.bravo && !chefe.morto && !h.fora; $('#chefe').hidden = !ch; if (ch) { por($('#chefe b'), chefe.n); barra('#chefe i', chefe.vida / chefe.max); }
+  por($('#menus [data-abre=jardim] b'), h.fora ? 'Sair' : 'Jardim'); const m = missao(); por($('#missao h2'), h.fora ? 'Seu jardim' : m ? m.n : 'Mundo aberto'); por($('#missao p'), h.fora ? S.pontos ? `Você tem ${S.pontos} ${S.pontos > 1 ? 'cuidados' : 'cuidado'}. Chegue numa árvore boa e aperte F.` : 'Chegue numa árvore e aperte F para regar ou podar. J volta ao Reino.' : !m ? S.ave && presos().length ? `Há gente presa pelas penas falsas. Chegue perto e clame (C) por ela (${S.livres.length} de ${CATIVOS.length}).` : 'Explore, forje a armadura e cuide do jardim.' : S.qe === 0 ? `Fale com ${m.dono.nome}, em Sião` : S.qe === 2 && !m.aqui ? `Volte e fale com ${m.dono.nome}` : `${m.faz.call ? m.faz() : m.faz}${m.meta > 1 ? ` (${S.qn} de ${m.meta})` : ''}. ${m.ref}`);
+  const ch = !h.fora && [falsaAve, chefe].find(c => c.bravo && !c.morto); $('#chefe').hidden = !ch; if (ch) { por($('#chefe b'), ch.n); barra('#chefe i', ch.vida / ch.max); }
   const ef = Object.keys(NB).filter(buf).map(k => `<span style="--c:${F[k]?.c || '#ee7f22'}">${NB[k]} ${Math.ceil(h.bufs[k].t)}s</span>`).join(''); if ($('#efeitos').dataset.h !== ef) { $('#efeitos').dataset.h = ef; $('#efeitos').innerHTML = ef; } h.fora ? mapaJardim($('#mini')) : desenharMapa($('#mini'));
 };
 const tinta = $('#tinta'), tx = tinta.getContext('2d');
@@ -972,7 +1128,7 @@ const passoHeroi = dt => {
       if (v) { ax = (p.x - h.x) / d; az = (p.z - h.z) / d; }
     } else if (toque && h.golpe <= 0 && h.combate > 0) { const e = ins.filter(e => !e.morto && e.bravo && visivel(e) && dist(e, h) < 5).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (e) h.ordem = { t: 'atacar', e }; }
   }
-  if (v) { const vel = velocidade() * v, x = h.x, z = h.z; if (h.golpe <= 0) h.dir = girar(h.dir, atan2(ax, az), dt * 15); mover(h, ax, az, ml ? vel * dt : min(vel * dt, max(.02, dist(o.t === 'atacar' ? o.e : o.t === 'usar' ? o.o : o, h)))); if (!ml) { h.preso = hypot(h.x - x, h.z - z) < vel * dt * .2 ? h.preso + dt : 0; if (h.preso > .5) { h.preso = 0; h.ordem = null; } } h.ph += dt * vel * 1.45; }
+  if (v) { const vel = velocidade() * v, x = h.x, z = h.z; if (h.golpe <= 0) h.dir = girar(h.dir, atan2(ax, az), dt * 15); mover(h, ax, az, ml ? vel * dt : min(vel * dt, max(.02, dist(o.t === 'atacar' ? o.e : o.t === 'usar' ? o.o : o, h)))); if (!ml) { h.preso = hypot(h.x - x, h.z - z) < vel * dt * .2 ? h.preso + dt : 0; if (o.t === 'andar') { const d = dist(o, h); if (d < (o.md ?? 1e9) - .05) { o.md = d; o.tm = 0; } else if ((o.tm += dt) > 1.5) h.ordem = null; } if (h.preso > .5) { h.preso = 0; h.ordem = null; } } h.ph += dt * vel * 1.45; }
   h.anda = lerp(h.anda, v ? 1 : 0, min(1, dt * 12));
   const pas = floor(h.ph / PI); if (v && pas !== h.pas && !buf('voo')) { h.pas = pas; if (!h.fora && h.y < AGUA + .1) { anel(h.x, h.z, .2, 1.5, '#e4fffb', .7); for (let i = 0; i < 4; i++) brilha(h.x, AGUA + .1, h.z, '#bff5f0', .3, .35, (random() - .5) * 3, 2 + random() * 1.5, (random() - .5) * 3); } else brilha(h.x - sin(h.dir) * .3, h.y + .12, h.z - cos(h.dir) * .3, '#5a4c36', .9, .35, (random() - .5) * .6, .7, (random() - .5) * .6, 0); }
   if (buf('pena')) { if (random() < dt * 26) solta(h.x, h.y + 1.2, h.z, random() < .5 ? '#ff8a2a' : '#ffd27a', 1, 2, 3); if ((h.queima = (h.queima || 0) - dt) <= 0) { h.queima = .5; for (const e of alvos(h.x, h.z, 3.6)) ferir(e, ataque() * .25); } }
@@ -984,25 +1140,27 @@ const passo = dt => {
   tempo += dt; passoHeroi(dt); h.y = chao(h.x, h.z);
   /* a arma do coração: a lâmina só aparece na batalha */
   const arma = !S.jardim || h.combate > 0 || h.golpe > 0; if (arma !== espada.visible) { espada.visible = arma; if (S.jardim) { solta(h.x, h.y + 1.3, h.z, '#ff9a3a', arma ? 14 : 6, 3, 3); arma ? bip(500, .25, 'triangle', .04, 1100) : guardarLamina(); } } if (h.combate <= 0) h.lutou = false;
-  moverCordeiro(dt, tempo); passoAve(dt); passoJardim(dt); if (!h.fora) { for (const e of ins) pensar(e, dt); moverOvelhas(dt, tempo); }
+  moverCordeiro(dt, tempo); passoAve(dt); passoJardim(dt); if (!h.fora) { for (const e of ins) pensar(e, dt); moverOvelhas(dt, tempo); moverLivres(dt, tempo); passoHistoria(); }
   for (let i = projs.length; i--;) { const p = projs[i]; p.t -= dt; p.x += p.dx * p.v * dt; p.z += p.dz * p.v * dt; p.m.position.set(p.x, chao(p.x, p.z) + p.y, p.z); if (p.bate) { for (const e of ins) if (!e.morto && !p.vistos.has(e) && hypot(e.x - p.x, e.z - p.z) < p.r + e.r) { p.vistos.add(e); p.bate(e); } } else if (hypot(h.x - p.x, h.z - p.z) < .95) { ferirHeroi(p.dano, p.de, 1); p.t = 0; } if (p.t <= 0) { cena.remove(p.m); p.m.material.dispose(); projs.splice(i, 1); } }
   moverFx(dt); if ((guardando += dt) > 6) { guardando = 0; if (!h.morto) salvar(); }
 };
 const desenhar = (dt, t) => {
-  h.y = chao(h.x, h.z); h.alto = lerp(h.alto || 0, buf('voo') ? 1.5 : 0, min(1, dt * 7)); H.position.set(h.x, h.y + h.alto, h.z);
-  MENSAGEIRO.g.visible = !h.fora && temMensageiro(); for (const c of CATIVOS) c.g.visible = !h.fora && S.q >= 3 && dist(c, h) < 55; const cel = buf('pena'); if (cel !== h.cel) { h.cel = cel; for (const [m, k] of [[elmo3d, 'elmo'], [escudo3d, 'escudo'], [couraca3d, 'couraca']]) { m.material = cel ? matCeleste : MAT; m.visible = cel || !!S.pecas[k]; } }
-  H.rotation.y = h.dir; animar(H, h.ph, h.anda, h.golpe, t); asaD.visible = asaE.visible = buf('pena'); if (asaD.visible) { const a = sin(t * 7) * .35; asaD.rotation.set(0, .5, a); asaE.rotation.set(0, -.5, -a); }
+  h.y = chao(h.x, h.z); h.alto = lerp(h.alto || 0, buf('voo') ? 2.1 : 0, min(1, dt * 7)); H.position.set(h.x, h.y + h.alto + (buf('voo') ? sin(t * 12) * .09 : 0), h.z);
+  MENSAGEIRO.g.visible = !h.fora && temMensageiro(); for (const c of CATIVOS) c.g.visible = !h.fora && ativo(c) && dist(c, h) < 55; animarPraca(dt, t); const cel = buf('pena'); if (cel !== h.cel) { h.cel = cel; for (const [m, k] of [[elmo3d, 'elmo'], [escudo3d, 'escudo'], [couraca3d, 'couraca']]) { m.material = cel ? matCeleste : MAT; m.visible = cel || !!S.pecas[k]; } }
+  H.rotation.y = h.dir; animar(H, h.ph, h.anda, h.golpe, t); const voa = buf('voo'), pen = buf('pena'); h.asa = lerp(h.asa || 0, pen || voa ? 1 : 0, min(1, dt * 10)); asaD.visible = asaE.visible = h.asa > .06;
+  if (asaD.visible) { if (pen || voa) asaD.geometry = asaE.geometry = pen ? asaGeo : asaAmor; const a = voa ? sin(t * 12) * .62 + .12 : sin(t * 7) * .35, s = h.asa * (voa ? 1.2 : 1); asaD.scale.set(s, s, s); asaE.scale.set(-s, s, s); asaD.rotation.set(0, lerp(1.3, voa ? .25 : .5, h.asa), a); asaE.rotation.set(0, -asaD.rotation.y, -a); }
+  if (voa && !h.morto) { H.rotation.x = .12 + .4 * h.anda; H.pE.rotation.x = .35 + sin(t * 5) * .12; H.pD.rotation.x = .55 - sin(t * 5) * .12; if (h.golpe <= 0) { H.bE.rotation.set(.35, 0, .55); H.bD.rotation.set(.35, 0, -.55); } if (!pausado && random() < dt * 18) { const s = random() < .5 ? 1 : -1, l = .8 + random() * 1.9; brilha(h.x + cos(h.dir) * l * s, h.y + h.alto + 1.6, h.z - sin(h.dir) * l * s, random() < .6 ? '#fff4f6' : '#ffb3c2', .36, .9, (random() - .5), -.3, (random() - .5), 1.4); } }
   if (voo > 0 && !pausado) voo -= dt; ave.visible = voo > 0 || !jogando; if (ave.visible) { const a = t * 1.1, r = jogando ? 6 : 9, y = jogando ? 5.5 + max(0, voo - 5.5) * 8 + max(0, 1.2 - voo) * 12 : 8; ave.position.set(h.x + cos(a) * r + (jogando ? 0 : 5), h.y + y, h.z + sin(a) * r - (jogando ? 0 : 4)); ave.rotation.set(0, -a, .25); const f = sin(t * 6) * .55; ave.a.rotation.set(0, 0, f); ave.b.rotation.set(0, 0, -f); ave.cauda.forEach((c, i) => { c.rotation.x = sin(t * 3 + i * .9) * .16; c.rotation.z = sin(t * 2.2 + i) * .12; }); if (!pausado && random() < dt * 34) brilha(ave.position.x + (random() - .5) * 1.6, ave.position.y - .2, ave.position.z + (random() - .5) * 1.6, random() < .5 ? '#ffb04a' : '#ff6a1c', .3 + random() * .4, .8 + random() * .6, 0, -.4, 0, 1); }
   agua.position.y = AGUA + sin(t * .8) * .06; animarJardim(dt, t); const n = h.fora ? 0 : bioma(h.x, h.z).n; h.fora ? cena.fog.color.copy(K3) : cena.fog.color.lerpColors(K1, K2, n); cena.background.copy(cena.fog.color); sol.color.lerpColors(L1, L2, n); ceu.color.lerpColors(C1, C2, n);
-  const s = min(1, dt * 7), capa = !jogando; cam.x = lerp(cam.x, h.x, s); cam.z = lerp(cam.z, h.z, s); cam.y = lerp(cam.y, h.y, s); zoomA = lerp(zoomA, capa ? 26 : aberto === 'escolha' ? 9 : zoom, min(1, dt * 6)); const inc = lerp(.72, .98, (zoomA - 13) / 21) - (capa ? .32 : 0); tremor = max(0, tremor - dt * 1.6); const tr = calmo ? 0 : tremor * .6, alvoLado = capa && LW > 900 ? -7 : aberto === 'arvore' && LW > 760 ? 4.5 : aberto === 'escolha' && LW > 760 ? 2 : 0, lado = capa ? alvoLado : (cam.lado = lerp(cam.lado || 0, alvoLado, min(1, dt * 6)));
-  camera.position.set(cam.x + lado + (random() - .5) * tr, cam.y + 1 + sin(inc) * zoomA + (random() - .5) * tr, cam.z + cos(inc) * zoomA); camera.lookAt(cam.x + lado, cam.y + (aberto === 'escolha' && LW <= 760 ? -1.6 : 1), cam.z); camera.updateMatrixWorld();
+  const s = min(1, dt * 7), capa = !jogando; const oo = olhar || h; cam.x = lerp(cam.x, oo.x, s); cam.z = lerp(cam.z, oo.z, s); cam.y = lerp(cam.y, olhar ? chao(olhar.x, olhar.z) + (LW > 760 ? .2 : 0) : h.y, s); zoomA = lerp(zoomA, capa ? 26 : olhar ? olhar.zoom || 15 : aberto === 'escolha' ? 9 : zoom, min(1, dt * 6)); const inc = lerp(.72, .98, (zoomA - 13) / 21) - (capa ? .32 : 0); tremor = max(0, tremor - dt * 1.6); const tr = calmo ? 0 : tremor * .6, alvoLado = capa && LW > 900 ? -7 : aberto === 'arvore' && LW > 760 ? 4.5 : aberto === 'escolha' && LW > 760 ? 2 : 0, lado = capa ? alvoLado : (cam.lado = lerp(cam.lado || 0, alvoLado, min(1, dt * 6)));
+  camera.position.set(cam.x + lado + (random() - .5) * tr, cam.y + 1 + sin(inc) * zoomA + (random() - .5) * tr, cam.z + cos(inc) * zoomA); camera.lookAt(cam.x + lado, cam.y + (aberto === 'escolha' && LW <= 760 ? -1.6 : olhar ? LW > 760 ? -.6 : -1.6 : 1), cam.z); camera.updateMatrixWorld();
   sol.target.position.set(Math.round(cam.x), cam.y, Math.round(cam.z) - 3); sol.position.set(sol.target.position.x - 26, cam.y + 52, sol.target.position.z + 22);
   if (jogando && !pausado) { foco = rato.ok ? sobre(rato.x, rato.y) : null; tela.style.cursor = foco ? foco.t === 'atacar' ? 'crosshair' : 'pointer' : 'default'; const p = rato.ok && noChao(rato.x, rato.y); if (p) { rato.cx = p.x; rato.cz = p.z; } }
   U.uT.value = t; U.uH.value.set(h.x, h.z); montarBrilhos(t); subirBrilhos(); render.render(cena, camera); desenharTinta(t); if (jogando && (tHud -= dt) <= 0) { tHud = .1; atualizarHud(); }
 };
 let ant = performance.now(), relogio = 0;
 const quadro = t => {
-  requestAnimationFrame(quadro); const bruto = t - ant; ant = t; const dt = min(.05, bruto / 1000); relogio += dt; if (jogando && !pausado) { const q = congela > 0 ? .08 : 1; congela -= dt; passo(dt * q); } else if (!jogando) moverFx(dt); desenhar(dt, relogio);
+  requestAnimationFrame(quadro); const bruto = t - ant; ant = t; const dt = min(.05, bruto / 1000); relogio += dt; if (jogando && !pausado) { const q = congela > 0 ? .08 : 1; congela -= dt; passo(dt * q); } else if (!jogando || olhar) moverFx(dt); desenhar(dt, relogio);
   if (qualidade === 0 && bruto < 200 && jogando) { media = lerp(media, bruto, .03); lento = media > 21 ? lento + dt : 0; folga = media < 17.5 ? folga + dt : 0; if (lento > 2.5 && grau > 0) { grau--; lento = 0; media = 16; ajustar(); } }
 };
 const escolherHeroi = () => { h.dir = 0; espada.visible = true; cam.x = h.x; cam.z = h.z; abrir('escolha'); };
@@ -1013,6 +1171,6 @@ for (const [x, z] of [[7, 7], [-8, 7], [-7, -8], [8, -8]]) HALOS.push({ x, y: ch
 HALOS.push({ x: 2.4, y: chao(0, -18) + 1, z: -14.9, c: cor('#ff7a2a'), s: 4.5, f: .7 }, { x: PORTAO.x, y: chao(PORTAO.x, PORTAO.z) + 5, z: PORTAO.z - 16, c: cor('#ff3a12'), s: 20, f: .4 }, { x: JX, y: 3, z: 0, c: cor('#ff5a5a'), s: 6, f: .3 });
 pintarMapa(); ajustar(); vestir(); replantar(); const salvo = carregar(); if (salvo) preparar(salvo); h.y = chao(h.x, h.z); cam.x = h.x; cam.z = h.z; cam.y = h.y; if (!salvo) { S.vida = vidaMax(); S.en = enMax(); }
 mostrarModo(); $('#modo').onclick = mudarModo; const bj = $('#jogar'); bj.disabled = false; bj.textContent = salvo ? `Continuar (nível ${salvo.nv})` : 'Começar'; bj.onclick = () => comecar(!salvo); const br = $('#recomecar'); br.hidden = !salvo; let sim = 0; br.onclick = () => { if (!sim++) { br.textContent = 'Apagar progresso mesmo?'; return; } comecar(true); };
-window.jogo = { get S() { return S; }, get h() { return h; }, ins, passo, desenhar, render, F, M, BAUS, OVELHAS, aguas, chefe, chao, usarFruto, usarFalsa, clamar, responder, descer, receberPena, atacar, esquivar, tecla, MAS, get penaChao() { return penaChao; }, entrarJardim, sairJardim, atitude, NO_JARDIM, abrir, declarar, CATIVOS, MENSAGEIRO, COLEGAS, conversar, mudarModo, get clique() { return clique; }, TRIO, vidaMax, ataque, cordeiro, ferirHeroi, get cam() { return camera; }, get grau() { return grau; }, get media() { return media; }, get pausado() { return pausado; } };
+window.jogo = { get S() { return S; }, get h() { return h; }, ins, passo, desenhar, render, F, M, BAUS, OVELHAS, aguas, chefe, chao, usarFruto, usarFalsa, clamar, responder, descer, receberPena, atacar, esquivar, tecla, MAS, get penaChao() { return penaChao; }, entrarJardim, sairJardim, atitude, NO_JARDIM, abrir, declarar, CATIVOS, MENSAGEIRO, COLEGAS, POVO, LARKIN, CLERIGO, TRONO, falsaAve, preparar, conversar, mudarModo, get clique() { return clique; }, TRIO, vidaMax, ataque, cordeiro, ferirHeroi, get cam() { return camera; }, get grau() { return grau; }, get media() { return media; }, get pausado() { return pausado; } };
 requestAnimationFrame(quadro);
 })();
